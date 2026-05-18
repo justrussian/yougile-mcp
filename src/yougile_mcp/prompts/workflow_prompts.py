@@ -1,419 +1,401 @@
 """
 MCP prompts for common YouGile workflows.
-Provides templates and conversation flows for typical project management tasks.
+
+Prompts are user-facing templates (slash-commands in clients like Claude
+Desktop). They describe conversation intent and tool sequences, but do NOT
+hard-code user replies or placeholder IDs. The agent must discover real IDs
+via list_* tools at runtime.
 """
 
-from typing import List
-from mcp.server.fastmcp.prompts import base
-
-
-def setup_new_project_prompt(project_name: str, project_type: str = "kanban") -> List[base.Message]:
-    """
-    Guide for setting up a new project in YouGile.
-    """
-    return [
-        base.UserMessage(f"I want to create a new {project_type} project called '{project_name}' in YouGile."),
-        base.AssistantMessage(f"""I'll help you set up your new {project_type} project '{project_name}' step by step.
-
-Let me start by creating the project and then we'll configure the team and workflow structure.
-
-First, I'll use create_project() to set up the basic project structure. Do you have specific team members you want to assign to this project?"""),
-        base.UserMessage("Yes, I want to add my development team to this project."),
-        base.AssistantMessage("""Perfect! I'll help you:
-
-1. Create the project with create_project() - returns only project ID
-2. Add team members using the users parameter  
-3. Set up boards with create_board() - returns only board ID
-4. Create initial columns with create_column() (requires title, board_id, optional color 1-16)
-5. Configure project roles if needed
-
-Let's start - what are the user IDs of your team members, and what roles should they have (admin, developer, viewer)?""")
-    ]
-
-
-def create_task_workflow_prompt(task_title: str, priority: str = "medium") -> str:
-    """
-    Template for creating well-structured tasks.
-    """
-    return f"""Help me create a comprehensive task in YouGile: "{task_title}" with {priority} priority.
-
-Please guide me through:
-
-1. First, use get_user_context() to check for any default project/board settings
-2. Use list_columns() to find the right column for this task
-3. Use create_task() with proper details including:
-   - Descriptive title and acceptance criteria in task description (MANDATORY HTML format: use <br> for line breaks, NOT \\n)
-   - Assign to appropriate team members (use list_users() to find user IDs)  
-   - Set deadline if needed using the deadline parameter
-   - Add time tracking estimates if applicable
-   - Include any custom stickers for priority/category
-
-4. After creating, set up communication:
-   - Use update_task_chat_subscribers() to add relevant people
-   - Add initial comment with add_task_comment() explaining the context (MANDATORY HTML format: use <br> for line breaks)
-
-5. For tracking, show me how to use get_tasks_by_date() to monitor progress
-
-What specific work needs to be done for "{task_title}" and who should be involved?"""
-
-
-def sprint_planning_prompt(sprint_name: str, duration_weeks: int = 2) -> List[base.Message]:
-    """
-    Complete sprint planning workflow.
-    """
-    return [
-        base.UserMessage(f"I need to plan '{sprint_name}' sprint for {duration_weeks} weeks in YouGile."),
-        base.AssistantMessage(f"""Great! Let's plan your {duration_weeks}-week sprint '{sprint_name}'. I'll guide you through the complete process.
-
-First, let me gather some information about your current setup. I'll use list_projects() and list_boards() to see your project structure.
-
-What's your main goal for this sprint?"""),
-        base.UserMessage("The main goal is to complete the user authentication system."),
-        base.AssistantMessage("""Perfect goal! User authentication is critical. Let me help you plan this systematically:
-
-1. **Sprint Setup**: I'll create a dedicated board for this sprint using create_board() - returns board ID only
-2. **Backlog Review**: Use list_tasks() to find existing auth-related tasks
-3. **Capacity Planning**: Use get_tasks_by_date() to check team workload
-4. **Task Assignment**: Break down auth features and assign using create_task()
-5. **Sprint Kickoff**: Set up task communication and tracking
-
-Let's start by creating the sprint board and identifying all authentication features needed. What auth components do you need: login, registration, password reset, session management?""")
-    ]
-
-
-def daily_standup_prompt(team_user_ids: List[str] = None) -> str:
-    """
-    Generate daily standup report for the team.
-    """
-    user_list = team_user_ids or ["your-team-user-ids-here"]
-    return f"""Help me generate a daily standup report for our team meeting.
-
-Please gather this information for each team member:
-
-For each user ID {user_list}:
-1. Use get_tasks_by_date(assigned_to="user-id", completed_only=True) - what they completed yesterday
-2. Use get_tasks_by_date(assigned_to="user-id") - what they're working on today  
-3. Use list_tasks(assigned_to="user-id", column_id="blocked-column-id") - any blockers
-
-Then create a summary showing:
-- Team velocity (total completed tasks)
-- Current sprint progress
-- Any blockers or overdue items needing attention
-- Workload distribution across team members
-
-Format this as a clear standup report for our team meeting."""
-
-
-def project_health_check_prompt(project_id: str) -> str:
-    """
-    Comprehensive project health analysis.
-    """
-    return f"""Perform a comprehensive health check for project {project_id} in YouGile.
-
-Please analyze:
-
-1. **Task Flow Analysis**:
-   - Use list_boards(project_id="{project_id}") to get all boards
-   - For each board, use list_columns() to see workflow stages
-   - Use list_tasks() with column filters to check task distribution
-   - Identify bottlenecks where tasks are piling up
-
-2. **Team Performance**: 
-   - Use get_tasks_by_date() to check daily productivity for each team member
-   - Compare assigned vs completed tasks to find workload imbalances
-   - Check for overloaded or underutilized team members
-
-3. **Timeline Health**:
-   - Use list_tasks() to find tasks with deadlines 
-   - Identify overdue tasks that need immediate attention
-   - Check sprint/milestone progress using date filtering
-
-4. **Communication Health**:
-   - Use list_group_chats() to check if team communication is active
-   - Look for tasks without recent comments that might be stalled
-
-Generate a comprehensive report with specific metrics, identified risks, and actionable recommendations for improving project health."""
-
-
-def user_productivity_report_prompt(user_id: str, target_date: str = None) -> str:
-    """
-    Individual user productivity analysis.
-    """
-    date_clause = f"for {target_date}" if target_date else "for today"
-    return f"""Generate a detailed productivity report for user {user_id} {date_clause}.
-
-Please analyze:
-
-1. **Task Completion**:
-   - Use get_tasks_by_date(assigned_to="{user_id}", completed_only=True, target_date="{target_date or 'today'}")
-   - Show what they accomplished and task complexity
-
-2. **Task Creation**: 
-   - Use get_tasks_by_date(created_by="{user_id}", target_date="{target_date or 'today'}")
-   - See what new work they initiated
-
-3. **Current Workload**:
-   - Use get_tasks_by_date(assigned_to="{user_id}", target_date="{target_date or 'today'}")
-   - Check active vs completed ratio
-
-4. **Collaboration**:
-   - Use get_task_chat_subscribers() on their tasks to see collaboration level
-   - Check recent task comments for communication activity
-
-5. **Time Tracking** (if available):
-   - Look for tasks with time tracking data
-   - Compare planned vs actual time spent
-
-Create a comprehensive productivity summary with insights about their work patterns, efficiency, and areas for improvement."""
-
-
-def weekly_team_report_prompt(team_user_ids: List[str], start_date: str) -> str:
-    """
-    Weekly team performance report.
-    """
-    return f"""Generate a comprehensive weekly team report starting from {start_date}.
-
-For team members {team_user_ids}, please analyze:
-
-1. **Weekly Productivity Trends**:
-   - Use get_tasks_by_date() for each day of the week
-   - Track daily completion rates for each team member
-   - Identify productivity patterns and peak performance days
-
-2. **Task Creation vs Completion**:
-   - Compare tasks created vs completed for the week
-   - Check if backlog is growing or shrinking
-   - Identify who's contributing most to task creation
-
-3. **Collaboration Metrics**:
-   - Check task assignments and cross-team collaboration
-   - Use task chat subscribers to measure team communication
-   - Identify isolated vs collaborative work patterns
-
-4. **Sprint/Project Progress**:
-   - If using sprints, measure sprint goal achievement
-   - Check milestone progress using deadline tracking
-   - Identify any projects falling behind schedule
-
-5. **Quality Indicators**:
-   - Look for tasks that were reopened or moved backward
-   - Check for tasks with many revisions or long completion times
-
-Provide actionable insights for improving team performance next week."""
-
-
-def task_escalation_prompt(task_id: str) -> List[base.Message]:
-    """
-    Task escalation workflow when something is blocked.
-    """
-    return [
-        base.UserMessage(f"Task {task_id} is blocked and needs escalation. What should I do?"),
-        base.AssistantMessage("""I'll help you properly escalate this blocked task. Let me gather context first.
-
-First, let me check the task details using get_task() to understand the current status, assignees, and any existing comments about the blocker."""),
-        base.UserMessage("The task has been stuck for 3 days with no progress."),
-        base.AssistantMessage(f"""Got it - a 3-day blocked task needs immediate attention. Here's my escalation plan:
-
-1. **Document the Issue**: Use add_task_comment(task_id="{task_id}", comment="🚨 ESCALATION: Task blocked for 3 days...")
-
-2. **Update Stakeholders**: Use update_task_chat_subscribers() to add managers/leads who need visibility
-
-3. **Change Task Status**: Use update_task() to move to a "Blocked" column if you have one
-
-4. **Create Follow-up Actions**: Use create_task() to create specific unblocking tasks
-
-5. **Set Urgency**: Use task stickers or priority fields to mark as high priority
-
-What specific blocker is preventing progress? Is it technical, waiting for approval, missing requirements, or external dependency?""")
-    ]
-
-
-def onboarding_new_team_member_prompt(new_member_name: str, role: str) -> List[base.Message]:
-    """
-    Team member onboarding workflow.
-    """
-    return [
-        base.UserMessage(f"I need to onboard {new_member_name} as a {role} to our YouGile projects."),
-        base.AssistantMessage(f"""Perfect! I'll help you onboard {new_member_name} as a {role}. Let me set up a comprehensive onboarding plan.
-
-First, I'll use list_projects() to see which projects they should have access to, then use list_users() to understand our current team structure."""),
-        base.UserMessage(f"They should have access to all development projects and work closely with the backend team."),
-        base.AssistantMessage(f"""Excellent! Here's my onboarding plan for {new_member_name}:
-
-1. **Project Access Setup**:
-   - Use update_project() to add them to all development projects with {role} permissions
-   - Use list_boards() to identify key boards they'll work with
-
-2. **Team Integration**:
-   - Use create_group_chat() or add to existing team chats
-   - Use list_group_chats() to find backend team communications
-
-3. **Initial Task Assignment**:
-   - Use create_task() to create onboarding tasks (setup, introductions, first small project)
-   - Use update_task_chat_subscribers() to connect them with mentors
-
-4. **Monitoring Setup**:
-   - Use get_tasks_by_date() to track their first week progress
-   - Set up regular check-ins with get_tasks_by_date(assigned_to="new-member-user-id")
-
-What's their email address so I can help you send them project invitations and setup their first tasks?""")
-    ]
-
-
-def deadline_crunch_management_prompt(deadline_date: str) -> str:
-    """
-    Managing tasks when approaching a critical deadline.
-    """
-    return f"""Help me manage our team's work as we approach the critical deadline on {deadline_date}.
-
-Please help me:
-
-1. **Deadline Assessment**:
-   - Use list_tasks() to find all tasks with deadlines around {deadline_date}
-   - Use get_tasks_by_date(target_date="{deadline_date}", completed_only=False) to see scope
-
-2. **Priority Triage**:
-   - Identify which tasks are truly critical vs nice-to-have
-   - Use task stickers or priorities to mark must-have items
-   - Consider using update_task() to move non-critical items to future sprints
-
-3. **Resource Allocation**:
-   - Use get_tasks_by_date() to check current team workload
-   - Identify who has capacity to take on additional critical tasks
-   - Redistribute work using update_task() with new assignees
-
-4. **Communication Plan**:
-   - Use update_task_chat_subscribers() to ensure all critical tasks have proper oversight
-   - Use add_task_comment() to add urgency markers and daily check-in requirements
-
-5. **Progress Tracking**:
-   - Set up daily monitoring using get_tasks_by_date() for deadline-related tasks
-   - Create escalation plan for any tasks that fall behind
-
-Help me execute this crunch-time management plan efficiently."""
-
-
-def html_formatting_guide_prompt() -> str:
-    """
-    Essential guide for HTML formatting in YouGile tasks and comments.
-    """
-    return """🚨 CRITICAL: YouGile requires HTML format for ALL task descriptions and comments
-
-**Why HTML is MANDATORY:**
-- Plain text doesn't display properly in YouGile interface
-- Line breaks \\n are ignored - you MUST use <br> tags
-- Without HTML, descriptions appear as single unreadable lines
-
-**Required HTML formatting:**
-```
-✅ CORRECT:
-"Fix login bug<br><br><b>Steps to reproduce:</b><br>1. Go to login page<br>2. Enter credentials<br>3. Click submit<br><br><b>Expected:</b> User logged in<br><b>Actual:</b> Error message appears"
-
-❌ WRONG:
-"Fix login bug\\n\\nSteps to reproduce:\\n1. Go to login page\\n2. Enter credentials\\n3. Click submit\\n\\nExpected: User logged in\\nActual: Error message appears"
-```
-
-**Essential HTML tags:**
-- Line breaks: `<br>` (NEVER use \\n)
-- Bold text: `<b>text</b>`
-- Italic text: `<i>text</i>`
-- Underline: `<u>text</u>`
-- Links: `<a href="https://example.com">link text</a>`
-- Lists: `<ul><li>item 1</li><li>item 2</li></ul>`
-
-**Examples for common scenarios:**
-```
-Bug report:
-"<b>Bug:</b> Login fails<br><br><b>Steps:</b><br>1. Open app<br>2. Enter email<br>3. Click login<br><br><b>Error:</b> <i>Invalid credentials</i>"
-
-Feature request:
-"<b>Feature:</b> Dark mode toggle<br><br><b>Requirements:</b><br>• System preference detection<br>• Manual toggle button<br>• Persist user choice<br><br><a href='https://design.com/mockup'>Design mockup</a>"
-
-Task with checklist:
-"<b>Implement user authentication</b><br><br><b>Backend tasks:</b><br>• Database schema<br>• API endpoints<br>• JWT tokens<br><br><b>Frontend tasks:</b><br>• Login form<br>• User dashboard"
-```
-
-**Remember:** Always use HTML format or your text will be unreadable!"""
+from typing import List, Optional
 
 
 def api_usage_guide_prompt() -> str:
-    """
-    Guide for using YouGile MCP tools with correct parameters.
-    """
-    return """Here's a quick reference for using YouGile MCP tools correctly:
+    """Quick reference: how to use this MCP — workspaces, verbosity,
+    include[], describe_response, skill, common pitfalls."""
+    return """Quick reference for working with this YouGile MCP. Read once
+at session start; details are also discoverable through `describe_response`
+and the `yougile://api/overview` resource.
 
-**Project Creation:**
-- `create_project(title="My Project", users={"user-uuid": "admin"})` 
-- Returns: `{"id": "project-uuid"}` only
-- Use `get_project(project_id="project-uuid")` to get full details after creation
+## 1. Pick a workspace (multi-tenant)
 
-**Board Creation:**
-- `create_board(title="Sprint Board", project_id="project-uuid")`
-- Returns: `{"id": "board-uuid"}` only
-- Use `get_board(board_id="board-uuid")` to get full details after creation
+This server can hold API keys for several YouGile companies at once.
+Each key is exposed as a `workspace` slug (env var `YOUGILE_KEY_<SLUG>`).
+Legacy single-tenant configs (`YOUGILE_API_KEY`) map to slug `default`.
 
-**Column Creation:** 
-- `create_column(title="To Do", board_id="board-uuid")` - basic column
-- `create_column(title="In Progress", board_id="board-uuid", color=5)` - with color (1-16)
-- Returns: `{"id": "column-uuid"}` only
-- Colors: 1=gray, 2=red, 3=orange, 4=yellow, 5=green, 6=teal, 7=blue, 8=purple, etc.
+  1. `list_workspaces()` — see configured slugs + human labels.
+     Returns `[{slug, label, has_company_id}]`. Never exposes the keys.
+  2. `set_active_workspace(slug="main")` — make it the session default;
+     subsequent tools omit `workspace=`.
+  3. `get_active_workspace()` — verify the current slug + available list.
+  4. Explicit `workspace="other"` in a tool call overrides the session
+     active workspace (one-off cross-workspace queries).
 
-**Important Notes:**
-- Creation tools return only IDs, not full objects
-- Always use `get_*` tools after creation if you need full object details
-- Column colors: 1-16 (1=gray, 2=red, 3=orange, 4=yellow, 5=green, 6=teal, 7=blue, 8=purple)
-- All UUIDs must be valid format: "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
-- **🚨 CRITICAL - HTML FORMAT REQUIRED**: Task descriptions and comments MUST use HTML format
-  - Line breaks: use `<br>` tag (NEVER use \\n - it won't display!)
-  - Formatting: `<b>bold</b>`, `<i>italic</i>`, `<u>underline</u>`
-  - Links: `<a href="https://example.com">text</a>`
-  - Lists: `<ul><li>item</li></ul>` or `<ol><li>item</li></ol>`
-  - ⚠️ Plain text breaks YouGile interface - use HTML_FORMATTING_GUIDE prompt for examples
+Persist the chosen default in the personal skill — see §5.
 
-**Checklists Support**: Tasks can have checklists for detailed tracking
-  - Format: `[{"title": "Checklist Name", "items": [{"title": "Item 1", "isCompleted": false}]}]`
-  - Multiple checklists per task: `[{"title": "Backend", "items": [...]}, {"title": "Frontend", "items": [...]}]`
-  - Use for: acceptance criteria, testing steps, deployment checklist
+## 2. Read tools: verbosity + include[]
 
-**Workflow Example:**
+All `list_*` / `get_*` tools accept `verbosity` and `include[]`. The MCP
+server post-processes raw API responses to cut noise; the agent controls
+how much detail it asks for per call.
+
+| Verbosity | What you get | When |
+|---|---|---|
+| `custom`  | `id` only (or `id` + fields listed in `include`) | counts, aggregations |
+| `compact` | curated core fields + ISO timestamps + `_hints` block on lists | DEFAULT — normal work |
+| `full`    | pass-through of the raw API payload | debugging, audits |
+
+`include[]` adds extra fields on top of the chosen verbosity. Opt-in
+keys are entity-scoped (task: `description`, `checklists`, `stickers`,
+`stopwatch`, `timer`, `time_tracking`, `deal`, `extension_data`,
+`deadline_history`, `timestamps`; sticker: `sprint_states`,
+`string_states`; group_chat: `chat_maps`). Direct field names are also
+accepted: `include=["title"]` works even when `title` is already in
+compact (no-op). Unknown / wrong-DTO keys surface as
+`_meta.unknown_includes` rather than silent no-ops.
+
+Examples:
 ```
-1. project = create_project(title="Website", users={"user-id": "admin"})
-2. board = create_board(title="Development", project_id=project.id) 
-3. col1 = create_column(title="Backlog", board_id=board.id, color=1)
-4. col2 = create_column(title="In Progress", board_id=board.id, color=5)
-5. col3 = create_column(title="Done", board_id=board.id, color=13)
-```"""
+# Default: compact — minimal payload, _hints block on list responses
+list_tasks(column_id="<uuid>")
+
+# Want descriptions for a list scan
+list_tasks(column_id="<uuid>", include=["description"])
+
+# Just count completed vs not — minimum tokens
+list_tasks(column_id="<uuid>", verbosity="custom", include=["completed"])
+
+# Debugging — raw API payload
+get_task(task_id="<uuid>", verbosity="full")
+```
+
+The compact response always carries a `_meta` envelope with what was
+dropped, what include keys were unknown, and any auto-heal notes. Use
+`describe_response(entity="task")` to discover which fields live where
+without making an API round-trip.
+
+## 3. describe_response: the schema cheat-sheet
+
+`describe_response(entity?, verbosity?)` is a meta tool that does NOT
+hit the YouGile API. It returns the field-level schema for any of the
+9 entities (task, project, board, column, user, message, group_chat,
+sticker, webhook):
+- which fields appear in `compact` vs `full` vs require `include[]`
+- type hints (UUID / ms epoch / ISO / enum / HTML)
+- known quirks (the auto-heal normalizers)
+
+Call it before constructing an unusual field request — saves
+trial-and-error round-trips.
+
+## 4. Auto-heal quirks
+
+Some YouGile DTOs are inconsistent with the OpenAPI spec or each
+other. The MCP transparently normalises them so the agent sees one
+canonical shape. When the normaliser does something, it adds a note to
+`_meta.notes`:
+
+- `SprintStickerState.begin/end` — stored in seconds, normalised to ms
+  (both request and response paths are idempotent via a threshold).
+- `WebhookFilters.name` — described as array in OpenAPI, accepted as
+  string by the API; we coerce single-element arrays to a string with
+  a note.
+- `Company.name` vs `Company.title` — both unified to `title`.
+- `Stopwatch` runtime field-name discovery — placeholder; integration
+  test pending a stopwatch fixture.
+
+## 5. Personal skill = your project shorthand
+
+Without the skill, you re-discover the same UUIDs (workspaces,
+projects, columns, stickers, users) at the start of every session.
+With it, they sit in a local briefing file the agent reads first.
+
+  1. `setup_yougile_skill()` returns a manifest:
+     - `questions` for the user (workspaces, default workspace,
+       project shorthands, routing rules, board columns,
+       anti-patterns)
+     - `default_target_dir` (recommended install path)
+     - `files: [{uri, target, sha256}]` — each entry is a concrete
+       MCP resource under `yougile://skill-template/<relpath>`
+     - `instructions` for the install protocol
+  2. The agent reads each `files[i].uri` via `resources/read`
+     (content arrives verbatim), then writes it to disk with its
+     own Write tool — under the user's normal permissions. The MCP
+     server itself never writes to the client filesystem.
+  3. Verify each file matches `sha256` after Write; if not, re-write.
+  4. Ask the user the `questions`; fill in
+     `templates/briefing.template.md`; save as `briefing.md` in the
+     target dir.
+  5. From the next session start, the agent reads `briefing.md` and
+     `set_active_workspace(...)` for the recorded
+     `default_workspace` before any tool calls.
+
+The skill is the right place to persist project-specific routing
+rules ("when the user says 'клиент ACME' → workspace
+`client_acme`"), preferred verbosity defaults, frequently-used
+column UUIDs, and anti-patterns. Update `briefing.md` whenever the
+project surface changes; the agent will pick up the new context on
+the next session.
+
+## 6. Create-then-read pattern
+
+`create_*` tools return only the new `id` — they do NOT return the
+full object. If you need the full state immediately, follow with
+`get_<entity>(id=...)`. The skip-the-get optimisation is the
+default because most callers only need the id for the next step.
+
+Example (project → board → columns → task):
+```
+proj = create_project(title="Website redesign",
+                      users={"<user-uuid>": "admin"})
+board = create_board(project_id=proj["id"], title="Backlog")
+col_todo  = create_column(board_id=board["id"], title="To Do",        color=1)
+col_doing = create_column(board_id=board["id"], title="In Progress",  color=5)
+col_done  = create_column(board_id=board["id"], title="Done",         color=13)
+task = create_task(column_id=col_todo["id"], title="Wire up auth")
+```
+
+`column_id` is optional in `create_task` (matches the API DTO) —
+useful for floating subtasks that you attach later via
+`update_task(task_id=parent_id, subtasks=[new_id, ...])`.
+
+## 7. HTML formatting reminder
+
+Task descriptions and chat messages must be HTML. Use `<br>` for
+line breaks (NOT `\\n` — it won't display), `<b>` / `<i>` / `<u>`,
+`<a href="...">`, `<ul><li>` / `<ol><li>`. Full reference: read
+the resource `yougile://guides/html`.
+
+## 8. Checklists
+
+Tasks can have multiple checklists. Format:
+```
+checklists=[
+  {"title": "Backend",  "items": [{"title": "API",  "isCompleted": False}]},
+  {"title": "Frontend", "items": [{"title": "Form", "isCompleted": False}]},
+]
+```
+`update_task` replaces the entire `checklists` array — read current
+state first, mutate the list, write the full array back. Same rule
+applies to `assigned`, `subtasks`, `stickers`.
+
+## 9. Common pitfalls
+
+- Timestamps are MILLISECONDS (13 digits), not seconds.
+- `soft-delete vs hard-delete`: most delete operations are
+  `update_<entity>(deleted=True)`. Lists hide deleted entities by
+  default; pass `include_deleted=True` (where supported) to find them.
+- Don't pass `workspace="default"` in every tool call once you have
+  set an active workspace — leave the argument off; explicit only for
+  cross-workspace overrides.
+- `list_api_keys` returns `key_preview` only (security — never raw
+  keys); use `create_api_key` / `delete_api_key` to manage keys.
+"""
 
 
-def retrospective_analysis_prompt(sprint_end_date: str, team_user_ids: List[str]) -> str:
-    """
-    Sprint/project retrospective analysis.
-    """
-    return f"""Help me conduct a thorough retrospective analysis for the sprint that ended on {sprint_end_date}.
+def setup_new_project_prompt(project_name: str, project_type: str = "kanban") -> str:
+    """Guide for creating and configuring a new project."""
+    return f"""Set up a new {project_type} project called "{project_name}" in YouGile.
 
-For team {team_user_ids}, please analyze:
+Steps to follow:
+1. Call list_workspaces to confirm which workspace to target. If multiple
+   exist and the user has not specified one, ask before proceeding.
+2. Create the project: create_project(workspace, title="{project_name}",
+   users={{user_id: role, ...}}). Roles: "admin", "developer", "viewer".
+3. Create one or more boards: create_board(workspace, project_id, title).
+4. Add columns: create_column(workspace, board_id, title, color=1..16).
+   Typical kanban layout: Backlog (gray), In Progress (yellow),
+   Review (blue), Done (green).
+5. Report the resulting project_id, board_id, and column_ids back to the user.
 
-1. **Sprint Goal Achievement**:
-   - Use get_tasks_by_date(target_date="{sprint_end_date}", completed_only=True) 
-   - Compare planned vs completed tasks
-   - Identify which features/goals were fully delivered
+Do NOT create tasks yet — wait for the user's first feature request.
+"""
 
-2. **Team Performance Patterns**:
-   - Use get_tasks_by_date() for each team member across the sprint period
-   - Identify productivity trends, peak performance days
-   - Check collaboration patterns through task assignments
 
-3. **Process Bottlenecks**:
-   - Use list_tasks() with column filters to see where tasks got stuck
-   - Identify workflow stages that consistently slow down delivery
-   - Look for tasks that took longer than expected
+def create_task_workflow_prompt(task_title: str, priority: str = "medium") -> str:
+    """Template for creating a well-structured task."""
+    return f"""Create a task titled "{task_title}" (priority: {priority}) in YouGile.
 
-4. **Quality Metrics**:
-   - Find tasks that were reopened or required significant rework
-   - Check for patterns in task comments about issues or blockers
+Information you need before calling create_task:
+- workspace slug (call list_workspaces if unsure).
+- column_id — call list_columns(board_id=...) to pick the right column,
+  or omit column_id to create a "floating" task usable as a sub-task.
+- assignee user_id(s) — call list_users to map names/emails to UUIDs.
 
-5. **Communication Effectiveness**:
-   - Analyze task chat activity and team collaboration
-   - Identify gaps in communication that led to delays
+When you call create_task:
+- description must be HTML (see yougile://guides/html). Use <br> not \\n.
+- For deadlines, prefer set_task_deadline(task_id, deadline_timestamp_ms)
+  over passing a raw deadline dict — it auto-fills required fields.
+- For custom stickers (priority, sprint, etc.), look up sticker_id and
+  state_id via list_string_stickers + get_string_sticker first.
 
-Generate insights for what went well, what needs improvement, and specific action items for the next sprint to increase team effectiveness."""
+Return the created task_id and a one-line summary.
+"""
+
+
+def sprint_planning_prompt(sprint_name: str, duration_weeks: int = 2) -> str:
+    """Sprint planning workflow: surface candidates, do not commit."""
+    return f"""Plan sprint "{sprint_name}" ({duration_weeks} weeks) in YouGile.
+
+YouGile models sprints as a sprint-sticker whose states are time intervals.
+
+Steps:
+1. Identify the sprint-sticker and the state corresponding to "{sprint_name}"
+   (or the next empty one). The sticker is company-wide.
+2. List candidate tasks: typically tasks in the Backlog column without a
+   sprint assigned, sorted by priority. Use list_tasks with column_id.
+3. For each candidate, surface title, assignee, time estimate, and any
+   blockers. Do NOT assign the sprint sticker yet — present a shortlist
+   to the user for confirmation first.
+4. Once the user confirms, batch-call update_task to set
+   stickers={{sprint_sticker_id: target_state_id}} on each chosen task.
+
+Stop after step 3 and wait for user approval before any update_task.
+"""
+
+
+def daily_standup_prompt() -> str:
+    """Generate daily standup report for the current user or a team."""
+    return """Generate a daily standup report from YouGile.
+
+Steps:
+1. If the user has not specified a team, default to themselves: call get_me
+   to find the current user_id. Otherwise list_users to resolve names to IDs.
+2. For each user, gather:
+   - Done yesterday: get_tasks_by_date(assigned_to=user_id,
+     target_date=<yesterday>, completed_only=true).
+   - In progress today: list_tasks(assigned_to=user_id) filtered by an
+     "In Progress" column. If unknown, call list_columns and pick by name.
+   - Blockers: tasks in a "Blocked" column (look it up via list_columns)
+     OR tasks whose deadline is past and not completed.
+3. Format as a concise markdown report grouped by user. Highlight overdue
+   items and unassigned blockers.
+"""
+
+
+def project_health_check_prompt(project_id: str) -> str:
+    """Project health analysis — read-only audit."""
+    return f"""Audit health of project {project_id}.
+
+Read-only operation — do NOT modify any tasks.
+
+Gather:
+1. list_boards(project_id="{project_id}") and list_columns per board to map
+   the workflow structure.
+2. For each board, list_tasks per column to surface distribution. Flag
+   columns with > 20 tasks (likely bottleneck).
+3. Find overdue tasks: list_tasks(include_deleted=false) then client-side
+   filter by deadline.deadline < now and not completed.
+4. Find stale tasks: those whose timestamp is older than 14 days and
+   not completed.
+
+Output a markdown report with sections: workflow map, bottlenecks,
+overdue, stale, recommended next actions.
+"""
+
+
+def user_productivity_report_prompt(user_id: str, target_date: Optional[str] = None) -> str:
+    """Per-user productivity report for a given date (default: today)."""
+    date_clause = f"target_date=\"{target_date}\"" if target_date else "target_date omitted (today)"
+    return f"""Report productivity for user {user_id} ({date_clause}).
+
+Read-only.
+
+Gather:
+1. Completed: get_tasks_by_date(assigned_to="{user_id}", completed_only=true{(', target_date="' + target_date + '"') if target_date else ''}).
+2. Created: get_tasks_by_date(created_by="{user_id}"{(', target_date="' + target_date + '"') if target_date else ''}).
+3. Active workload: list_tasks(assigned_to="{user_id}") minus the completed set.
+4. If tasks expose timeTracking, sum plan vs work hours.
+
+Output a short markdown summary (counts, ratios, notable items).
+Do not assign or update any tasks.
+"""
+
+
+def weekly_team_report_prompt(team_user_ids: str, start_date: str) -> str:
+    """Weekly team performance report (read-only)."""
+    return f"""Generate a weekly team report starting {start_date} for users {team_user_ids}.
+
+team_user_ids: comma-separated UUIDs.
+
+For each user, for each day in the 7-day window:
+- Call get_tasks_by_date(assigned_to=<uid>, target_date=<day>, completed_only=true)
+  to count completed work.
+- Call get_tasks_by_date(created_by=<uid>, target_date=<day>) to count created.
+
+Aggregate into a single markdown table (rows = users, columns = days,
+plus a totals row). Highlight imbalances (one user > 2x team median or
+one user < 0.5x team median).
+
+Read-only.
+"""
+
+
+def task_escalation_prompt(task_id: str) -> str:
+    """Escalate a blocked task: gather context, propose actions, wait for approval."""
+    return f"""Escalate blocked task {task_id}.
+
+Steps:
+1. get_task(task_id="{task_id}") to read current state, assignees, deadline.
+2. get_task_comments(task_id="{task_id}") to see recent discussion.
+3. Summarise the blocker and propose an escalation plan:
+   - Add a comment flagging the blocker (add_task_comment with HTML body).
+   - Optionally move the task to a "Blocked" column (look up via list_columns).
+   - Optionally add stakeholders to the chat (update_task_chat_subscribers).
+4. Present the plan to the user and wait for approval before executing.
+
+Do not execute any mutating calls before the user confirms.
+"""
+
+
+def onboarding_new_team_member_prompt(new_member_name: str, role: str) -> str:
+    """Onboarding workflow for a new team member."""
+    return f"""Onboard "{new_member_name}" as {role} in YouGile.
+
+Steps:
+1. Confirm the workspace (list_workspaces) and gather their email.
+2. Invite: invite_user(workspace, email, first_name, last_name, role).
+3. Identify projects they need: list_projects, ask the user which ones.
+4. Grant access: update_project(workspace, project_id, users={{...}})
+   for each project, merging the new user into the existing users map.
+5. Optionally create onboarding tasks (create_task) and subscribe a
+   mentor via update_task_chat_subscribers.
+
+Propose the plan and wait for confirmation before mutating anything.
+"""
+
+
+def deadline_crunch_management_prompt(deadline_date: str) -> str:
+    """Help triage work as a critical deadline approaches."""
+    return f"""Triage work as the {deadline_date} deadline approaches.
+
+Steps:
+1. list_tasks with no completion filter, then client-side filter by
+   deadline.deadline <= {deadline_date}.
+2. Group by completion status and assignee.
+3. Present a priority matrix: must-have vs nice-to-have, blocked vs
+   on-track. Ask the user which items to deprioritise or reassign.
+4. After user confirms, update_task for affected items (move column,
+   change assignee, push deadline, etc.).
+
+Do not mutate before confirmation. For >5 simultaneous changes, present
+a preview and confirm explicitly.
+"""
+
+
+def retrospective_analysis_prompt(sprint_end_date: str, team_user_ids: str) -> str:
+    """Sprint retrospective analysis — read-only insight gathering."""
+    return f"""Retrospective for sprint ending {sprint_end_date}, team {team_user_ids}.
+
+Read-only.
+
+For the sprint window:
+1. Identify the sprint state on the company sprint-sticker.
+2. list_tasks filtered by stickers={{sprint_sticker_id: state_id}}
+   (client-side filter — YouGile API does not filter by sticker value).
+3. Split into: completed in sprint, carried over, added mid-sprint
+   (timestamp > sprint_start).
+4. For each user in {team_user_ids}, count tasks completed / added / blocked.
+
+Output a markdown retro doc with sections: delivered, missed, themes,
+suggested action items. Surface raw numbers; let the user interpret.
+"""

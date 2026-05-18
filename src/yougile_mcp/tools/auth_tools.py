@@ -9,6 +9,7 @@ from ...core import AuthManager, YouGileClient, models, auth_manager
 from ...api import auth as auth_api
 from ...utils.validation import validate_email, validate_uuid
 from ...utils.formatting import format_error_message, format_success_message
+from ...utils.normalizers import normalize_company_list
 
 
 async def get_companies_tool(login: str, password: str, ctx: Context) -> List[models.Company]:
@@ -36,7 +37,11 @@ async def get_companies_tool(login: str, password: str, ctx: Context) -> List[mo
             companies_data = await auth_api.get_companies(client, email, password)
             
             await ctx.debug(f"Found {len(companies_data)} companies")
-            
+
+            # Quirk: CompanyListDtoBase использует 'name', CompanyDto — 'title'.
+            # Выравниваем в единое поле 'title'.
+            companies_data = normalize_company_list(companies_data)
+
             # Convert to structured output
             companies = [
                 models.Company(
@@ -172,27 +177,33 @@ async def list_api_keys_tool(
     company_id: str = None,
     ctx: Context = None
 ) -> List[Dict[str, Any]]:
-    """Get list of existing API keys for the user."""
+    """Get list of existing API keys for the user.
+
+    Returns metadata for each API key (id, preview, timestamps). The full key
+    value is NOT returned — use the key from create_api_key when it's freshly
+    generated.
+    """
     try:
         await ctx.info("📋 Fetching API keys...")
-        
+
         # Validate inputs
         email = validate_email(login)
         if company_id:
             company_id = validate_uuid(company_id, "company_id")
-        
+
         # Create temporary client for authentication
         temp_auth_manager = AuthManager()
         async with YouGileClient(temp_auth_manager) as client:
             keys_data = await auth_api.get_api_keys(client, email, password, company_id)
-            
+
         await ctx.info(f"✅ Found {len(keys_data)} API keys")
-        
-        # Add key preview (first 10 chars + "...")
+
+        # Add preview but strip the full secret before returning.
         for key_info in keys_data:
             if 'key' in key_info:
                 key_info['key_preview'] = key_info['key'][:10] + "..."
-        
+                del key_info['key']
+
         return keys_data
         
     except Exception as e:
