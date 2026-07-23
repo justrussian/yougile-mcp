@@ -12,7 +12,7 @@ from .core import auth
 from .core.client import YouGileClient
 from .api import auth as auth_api
 from .yougile_mcp.tools.auth_tools import (
-    get_companies_tool, 
+    get_companies_tool,
     create_api_key_tool,
     list_api_keys_tool,
     delete_api_key_tool,
@@ -24,11 +24,28 @@ from .yougile_mcp.tools.user_tools import (
     update_user_tool,
     remove_user_tool,
 )
+from .yougile_mcp.tools.company_tools import (
+    get_company_details_tool,
+    update_company_tool,
+)
+from .yougile_mcp.tools.department_tools import (
+    list_departments_tool,
+    create_department_tool,
+    get_department_tool,
+    update_department_tool,
+)
 from .yougile_mcp.tools.project_tools import (
     list_projects_tool,
     create_project_tool,
     get_project_tool,
     update_project_tool,
+)
+from .yougile_mcp.tools.project_role_tools import (
+    list_project_roles_tool,
+    create_project_role_tool,
+    get_project_role_tool,
+    update_project_role_tool,
+    delete_project_role_tool,
 )
 from .yougile_mcp.tools.board_tools import (
     list_boards_tool,
@@ -46,6 +63,7 @@ from .yougile_mcp.tools.chat_tools import (
     list_group_chats_tool,
     create_group_chat_tool,
     get_group_chat_tool,
+    update_group_chat_tool,
     get_chat_messages_tool,
     send_chat_message_tool,
     get_chat_message_tool,
@@ -67,9 +85,26 @@ from .yougile_mcp.tools.task_tools_extended import (
 )
 from .yougile_mcp.tools.sticker_tools import (
     list_string_stickers_tool,
+    create_string_sticker_tool,
     get_string_sticker_tool,
+    update_string_sticker_tool,
     get_string_sticker_state_tool,
+    create_string_sticker_state_tool,
+    update_string_sticker_state_tool,
+    list_sprint_stickers_tool,
+    create_sprint_sticker_tool,
+    get_sprint_sticker_tool,
+    update_sprint_sticker_tool,
+    get_sprint_sticker_state_tool,
+    create_sprint_sticker_state_tool,
+    update_sprint_sticker_state_tool,
     decode_task_stickers_tool,
+)
+from .yougile_mcp.tools.file_tools import upload_file_tool
+from .yougile_mcp.tools.webhook_tools import (
+    list_webhooks_tool,
+    create_webhook_tool,
+    update_webhook_tool,
 )
 from .yougile_mcp.resources.api_docs import (
     get_api_overview,
@@ -104,7 +139,7 @@ async def get_companies(login: str, password: str, ctx: Context) -> list:
 
 @mcp.tool()
 async def create_api_key(login: str, password: str, company_id: str, ctx: Context) -> dict:
-    """Create API key for accessing YouGile API.""" 
+    """Create API key for accessing YouGile API."""
     return await create_api_key_tool(login, password, company_id, ctx)
 
 @mcp.tool()
@@ -123,7 +158,7 @@ async def get_user_context(ctx: Context = None) -> str:
     try:
         if ctx:
             await ctx.info("Retrieving user context settings...")
-        
+
         if settings.user_context:
             if ctx:
                 await ctx.info("✅ User context found")
@@ -132,11 +167,29 @@ async def get_user_context(ctx: Context = None) -> str:
             if ctx:
                 await ctx.info("ℹ️ No user context configured")
             return "Пользовательские настройки не заданы. Используйте стандартный подход с получением списка проектов и досок."
-            
+
     except Exception as e:
         if ctx:
             await ctx.error(f"Error retrieving user context: {str(e)}")
         return "Ошибка получения пользовательских настроек."
+
+
+# Company Management Tools
+@mcp.tool()
+async def get_company_details(ctx: Context = None) -> dict:
+    """Get details for the current company."""
+    return await get_company_details_tool(ctx)
+
+
+@mcp.tool()
+async def update_company(
+    title: str = None,
+    deleted: bool = None,
+    api_data: dict = None,
+    ctx: Context = None,
+) -> dict:
+    """Update company settings."""
+    return await update_company_tool(title, deleted, api_data, ctx)
 
 
 # User Management Tools
@@ -165,6 +218,65 @@ async def remove_user(user_id: str, ctx: Context) -> dict:
     """Remove user from the company."""
     return await remove_user_tool(user_id, ctx)
 
+
+# Department Management Tools
+@mcp.tool()
+async def list_departments(
+    limit: int = 50,
+    offset: int = 0,
+    title: str = None,
+    parent_id: str = None,
+    include_deleted: bool = False,
+    ctx: Context = None,
+) -> list:
+    """List departments with optional filters."""
+    return await list_departments_tool(
+        limit,
+        offset,
+        title,
+        parent_id,
+        include_deleted,
+        ctx,
+    )
+
+
+@mcp.tool()
+async def create_department(
+    title: str,
+    parent_id: str = None,
+    users: dict = None,
+    ctx: Context = None,
+) -> dict:
+    """Create a department."""
+    return await create_department_tool(title, parent_id, users, ctx)
+
+
+@mcp.tool()
+async def get_department(department_id: str, ctx: Context = None) -> dict:
+    """Get a department by ID."""
+    return await get_department_tool(department_id, ctx)
+
+
+@mcp.tool()
+async def update_department(
+    department_id: str,
+    title: str = None,
+    parent_id: str = None,
+    users: dict = None,
+    deleted: bool = None,
+    ctx: Context = None,
+) -> dict:
+    """Update or soft-delete a department."""
+    return await update_department_tool(
+        department_id,
+        title,
+        parent_id,
+        users,
+        deleted,
+        ctx,
+    )
+
+
 # Project Management Tools
 @mcp.tool()
 async def list_projects(ctx: Context) -> list:
@@ -185,6 +297,78 @@ async def get_project(project_id: str, ctx: Context) -> dict:
 async def update_project(project_id: str, title: str = None, users: dict = None, workflow_id: str = None, ctx: Context = None) -> dict:
     """Update project information."""
     return await update_project_tool(project_id, title, users, workflow_id, ctx)
+
+
+# Project Role Management Tools
+@mcp.tool()
+async def list_project_roles(
+    project_id: str,
+    limit: int = 50,
+    offset: int = 0,
+    name: str = None,
+    ctx: Context = None,
+) -> list:
+    """List roles defined for a project."""
+    return await list_project_roles_tool(project_id, limit, offset, name, ctx)
+
+
+@mcp.tool()
+async def create_project_role(
+    project_id: str,
+    name: str,
+    permissions: dict,
+    description: str = None,
+    ctx: Context = None,
+) -> dict:
+    """Create a role in a project."""
+    return await create_project_role_tool(
+        project_id,
+        name,
+        permissions,
+        description,
+        ctx,
+    )
+
+
+@mcp.tool()
+async def get_project_role(
+    project_id: str,
+    role_id: str,
+    ctx: Context = None,
+) -> dict:
+    """Get a project role by ID."""
+    return await get_project_role_tool(project_id, role_id, ctx)
+
+
+@mcp.tool()
+async def update_project_role(
+    project_id: str,
+    role_id: str,
+    name: str = None,
+    permissions: dict = None,
+    description: str = None,
+    ctx: Context = None,
+) -> dict:
+    """Update a project role."""
+    return await update_project_role_tool(
+        project_id,
+        role_id,
+        name,
+        permissions,
+        description,
+        ctx,
+    )
+
+
+@mcp.tool()
+async def delete_project_role(
+    project_id: str,
+    role_id: str,
+    ctx: Context = None,
+) -> dict:
+    """Delete a project role."""
+    return await delete_project_role_tool(project_id, role_id, ctx)
+
 
 # Board Management Tools
 @mcp.tool()
@@ -241,14 +425,14 @@ async def list_tasks(column_id: str = None, assigned_to: str = None, title: str 
 
 @mcp.tool()
 async def create_task(title: str, column_id: str, description: str = None, assigned_users: list = None, deadline: dict = None, time_tracking: dict = None, stickers: dict = None, subtasks: list = None, checklists: list = None, completed: bool = None, archived: bool = None, ctx: Context = None) -> dict:
-    """Create a new task. 
-    
+    """Create a new task.
+
     🚨 CRITICAL: description parameter MUST be in HTML format!
     - Use <br> for line breaks (NOT \\n)
     - Use <b>text</b> for bold, <i>text</i> for italic
     - Example: "Fix bug<br><br><b>Steps:</b><br>1. Check login<br>2. Fix error"
     - Plain text will display incorrectly in YouGile interface!
-    
+
     📋 Checklists format:
     - Structure: [{"title": "Checklist Name", "items": [{"title": "Item 1", "isCompleted": false}]}]
     - Multiple checklists: [{"title": "Backend", "items": [...]}, {"title": "Frontend", "items": [...]}]
@@ -264,10 +448,10 @@ async def get_task(task_id: str, ctx: Context) -> dict:
 @mcp.tool()
 async def get_tasks_by_date(assigned_to: str = None, created_by: str = None, target_date: str = None, completed_only: bool = False, limit: int = 5000, ctx: Context = None) -> list:
     """Get tasks filtered by date and completion status.
-    
+
     Examples:
     - get_tasks_by_date(assigned_to="user-id") - all tasks assigned to user for today
-    - get_tasks_by_date(created_by="user-id") - all tasks created by user for today  
+    - get_tasks_by_date(created_by="user-id") - all tasks created by user for today
     - get_tasks_by_date(target_date="2024-01-15", completed_only=True) - completed tasks for specific date
     - get_tasks_by_date(assigned_to="user-id", completed_only=True) - completed tasks by user for today
     - get_tasks_by_date(created_by="user-id", target_date="2024-01-15") - tasks created by user on specific date
@@ -277,13 +461,13 @@ async def get_tasks_by_date(assigned_to: str = None, created_by: str = None, tar
 @mcp.tool()
 async def update_task(task_id: str, title: str = None, description: str = None, column_id: str = None, assigned_users: list = None, deadline: dict = None, time_tracking: dict = None, stickers: dict = None, subtasks: list = None, checklists: list = None, completed: bool = None, archived: bool = None, deleted: bool = None, ctx: Context = None) -> dict:
     """Update task information.
-    
+
     🚨 CRITICAL: description parameter MUST be in HTML format!
     - Use <br> for line breaks (NOT \\n)
     - Use <b>text</b> for bold, <i>text</i> for italic
     - Example: "Updated requirements<br><br><b>Changes:</b><br>• Added validation<br>• Fixed bugs"
     - Plain text will display incorrectly in YouGile interface!
-    
+
     📋 Checklists format:
     - Structure: [{"title": "Checklist Name", "items": [{"title": "Item 1", "isCompleted": false}]}]
     - Multiple checklists: [{"title": "Backend", "items": [...]}, {"title": "Frontend", "items": [...]}]
@@ -291,7 +475,7 @@ async def update_task(task_id: str, title: str = None, description: str = None, 
     """
     return await update_task_tool(task_id, title, description, column_id, assigned_users, deadline, time_tracking, stickers, subtasks, checklists, completed, archived, deleted, ctx)
 
-@mcp.tool()  
+@mcp.tool()
 async def delete_task(task_id: str, ctx: Context = None) -> dict:
     """Delete a task (soft delete)."""
     return await update_task_tool(task_id, deleted=True, ctx=ctx)
@@ -299,7 +483,7 @@ async def delete_task(task_id: str, ctx: Context = None) -> dict:
 @mcp.tool()
 async def set_task_deadline(task_id: str, deadline_timestamp: int, start_date_timestamp: int = None, with_time: bool = True, ctx: Context = None) -> dict:
     """Set task deadline sticker.
-    
+
     Args:
         task_id: ID of the task to set deadline for
         deadline_timestamp: Deadline timestamp in MILLISECONDS (13 digits, e.g. 1653029146646)
@@ -311,14 +495,14 @@ async def set_task_deadline(task_id: str, deadline_timestamp: int, start_date_ti
         deadline_timestamp *= 1000
         if ctx:
             await ctx.info(f"Auto-converted deadline timestamp to milliseconds: {deadline_timestamp}")
-    
+
     deadline_data = {
         "deadline": deadline_timestamp,
         "withTime": with_time,
         "blockedPoints": [],  # Required field
         "links": []  # Required field
     }
-    
+
     if start_date_timestamp:
         # Auto-convert start date if needed
         if start_date_timestamp < 10000000000:
@@ -326,7 +510,7 @@ async def set_task_deadline(task_id: str, deadline_timestamp: int, start_date_ti
             if ctx:
                 await ctx.info(f"Auto-converted start date timestamp to milliseconds: {start_date_timestamp}")
         deadline_data["startDate"] = start_date_timestamp
-        
+
     return await update_task_tool(task_id, deadline=deadline_data, ctx=ctx)
 
 @mcp.tool()
@@ -344,7 +528,7 @@ async def set_task_custom_stickers(task_id: str, sticker_values: dict, ctx: Cont
     """Set custom stickers on task (sticker_id -> state_id mapping)."""
     return await update_task_tool(task_id, stickers=sticker_values, ctx=ctx)
 
-@mcp.tool()  
+@mcp.tool()
 async def remove_task_sticker(task_id: str, sticker_type: str, ctx: Context = None) -> dict:
     """Remove sticker from task by setting it to deleted/removed state."""
     if sticker_type == "deadline":
@@ -368,24 +552,197 @@ async def update_task_chat_subscribers(task_id: str, subscribers: list, ctx: Con
 
 # String Stickers Management Tools
 @mcp.tool()
-async def list_string_stickers(limit: int = 50, offset: int = 0, include_deleted: bool = False, ctx: Context = None) -> list:
+async def list_string_stickers(
+    limit: int = 50,
+    offset: int = 0,
+    include_deleted: bool = False,
+    name: str = None,
+    board_id: str = None,
+    ctx: Context = None,
+) -> list:
     """Get list of custom string stickers available in the company."""
-    return await list_string_stickers_tool(limit, offset, include_deleted, ctx)
+    return await list_string_stickers_tool(
+        limit,
+        offset,
+        include_deleted,
+        name,
+        board_id,
+        ctx,
+    )
+
+
+@mcp.tool()
+async def create_string_sticker(
+    name: str,
+    icon: str = None,
+    states: list = None,
+    ctx: Context = None,
+) -> dict:
+    """Create a string sticker."""
+    return await create_string_sticker_tool(name, icon, states, ctx)
 
 @mcp.tool()
 async def get_string_sticker(sticker_id: str, ctx: Context) -> dict:
     """Get detailed information about a specific string sticker including its states."""
     return await get_string_sticker_tool(sticker_id, ctx)
 
-@mcp.tool()  
+
+@mcp.tool()
+async def update_string_sticker(
+    sticker_id: str,
+    name: str = None,
+    icon: str = None,
+    deleted: bool = None,
+    ctx: Context = None,
+) -> dict:
+    """Update or soft-delete a string sticker."""
+    return await update_string_sticker_tool(
+        sticker_id,
+        name,
+        icon,
+        deleted,
+        ctx,
+    )
+
+
+@mcp.tool()
 async def get_string_sticker_state(sticker_id: str, state_id: str, ctx: Context) -> dict:
     """Get information about a specific state of a string sticker."""
     return await get_string_sticker_state_tool(sticker_id, state_id, ctx)
 
+
+@mcp.tool()
+async def create_string_sticker_state(
+    sticker_id: str,
+    name: str,
+    color: str = None,
+    ctx: Context = None,
+) -> dict:
+    """Create a state for a string sticker."""
+    return await create_string_sticker_state_tool(sticker_id, name, color, ctx)
+
+
+@mcp.tool()
+async def update_string_sticker_state(
+    sticker_id: str,
+    state_id: str,
+    name: str = None,
+    color: str = None,
+    deleted: bool = None,
+    ctx: Context = None,
+) -> dict:
+    """Update or soft-delete a string sticker state."""
+    return await update_string_sticker_state_tool(
+        sticker_id,
+        state_id,
+        name,
+        color,
+        deleted,
+        ctx,
+    )
+
+
+@mcp.tool()
+async def list_sprint_stickers(
+    limit: int = 50,
+    offset: int = 0,
+    include_deleted: bool = False,
+    name: str = None,
+    board_id: str = None,
+    ctx: Context = None,
+) -> list:
+    """List sprint stickers."""
+    return await list_sprint_stickers_tool(
+        limit,
+        offset,
+        include_deleted,
+        name,
+        board_id,
+        ctx,
+    )
+
+
+@mcp.tool()
+async def create_sprint_sticker(
+    name: str,
+    states: list = None,
+    ctx: Context = None,
+) -> dict:
+    """Create a sprint sticker."""
+    return await create_sprint_sticker_tool(name, states, ctx)
+
+
+@mcp.tool()
+async def get_sprint_sticker(sticker_id: str, ctx: Context = None) -> dict:
+    """Get a sprint sticker by ID."""
+    return await get_sprint_sticker_tool(sticker_id, ctx)
+
+
+@mcp.tool()
+async def update_sprint_sticker(
+    sticker_id: str,
+    name: str = None,
+    deleted: bool = None,
+    ctx: Context = None,
+) -> dict:
+    """Update or soft-delete a sprint sticker."""
+    return await update_sprint_sticker_tool(sticker_id, name, deleted, ctx)
+
+
+@mcp.tool()
+async def get_sprint_sticker_state(
+    sticker_id: str,
+    state_id: str,
+    ctx: Context = None,
+) -> dict:
+    """Get a sprint sticker state."""
+    return await get_sprint_sticker_state_tool(sticker_id, state_id, ctx)
+
+
+@mcp.tool()
+async def create_sprint_sticker_state(
+    sticker_id: str,
+    name: str,
+    begin: int = None,
+    end: int = None,
+    ctx: Context = None,
+) -> dict:
+    """Create a sprint sticker state."""
+    return await create_sprint_sticker_state_tool(
+        sticker_id,
+        name,
+        begin,
+        end,
+        ctx,
+    )
+
+
+@mcp.tool()
+async def update_sprint_sticker_state(
+    sticker_id: str,
+    state_id: str,
+    name: str = None,
+    begin: int = None,
+    end: int = None,
+    deleted: bool = None,
+    ctx: Context = None,
+) -> dict:
+    """Update or soft-delete a sprint sticker state."""
+    return await update_sprint_sticker_state_tool(
+        sticker_id,
+        state_id,
+        name,
+        begin,
+        end,
+        deleted,
+        ctx,
+    )
+
+
 @mcp.tool()
 async def decode_task_stickers(stickers_dict: dict, ctx: Context = None) -> dict:
     """Decode task stickers dictionary into readable sticker and state information.
-    
+
     Takes a dictionary of sticker_id -> state_id (like from task.stickers) and returns
     readable names, colors, and icons for each sticker and its current state.
     """
@@ -398,14 +755,31 @@ async def list_group_chats(ctx: Context) -> list:
     return await list_group_chats_tool(ctx)
 
 @mcp.tool()
-async def create_group_chat(title: str, participants: list = None, ctx: Context = None) -> dict:
+async def create_group_chat(
+    title: str,
+    users: dict,
+    ctx: Context = None,
+) -> dict:
     """Create a new group chat."""
-    return await create_group_chat_tool(title, participants, ctx)
+    return await create_group_chat_tool(title, users, ctx)
 
 @mcp.tool()
 async def get_group_chat(chat_id: str, ctx: Context) -> dict:
     """Get detailed information about a specific group chat."""
     return await get_group_chat_tool(chat_id, ctx)
+
+
+@mcp.tool()
+async def update_group_chat(
+    chat_id: str,
+    title: str = None,
+    users: dict = None,
+    deleted: bool = None,
+    ctx: Context = None,
+) -> dict:
+    """Update or soft-delete a group chat."""
+    return await update_group_chat_tool(chat_id, title, users, deleted, ctx)
+
 
 @mcp.tool()
 async def get_chat_messages(chat_id: str, limit: int = 50, ctx: Context = None) -> list:
@@ -418,14 +792,28 @@ async def send_chat_message(chat_id: str, message: str, ctx: Context = None) -> 
     return await send_chat_message_tool(chat_id, message, ctx)
 
 @mcp.tool()
-async def get_chat_message(chat_id: str, message_id: str, ctx: Context = None) -> dict:
+async def get_chat_message(chat_id: str, message_id: int, ctx: Context = None) -> dict:
     """Get a specific message from a chat."""
     return await get_chat_message_tool(chat_id, message_id, ctx)
 
 @mcp.tool()
-async def update_chat_message(chat_id: str, message_id: str, message: str, ctx: Context = None) -> dict:
-    """Update/edit a message in a chat."""
-    return await update_chat_message_tool(chat_id, message_id, message, ctx)
+async def update_chat_message(
+    chat_id: str,
+    message_id: int,
+    label: str = None,
+    reaction: str = None,
+    deleted: bool = None,
+    ctx: Context = None,
+) -> dict:
+    """Update a message label/reaction or mark it deleted."""
+    return await update_chat_message_tool(
+        chat_id,
+        message_id,
+        label,
+        reaction,
+        deleted,
+        ctx,
+    )
 
 # Task Comment Tools (convenient aliases)
 @mcp.tool()
@@ -436,7 +824,7 @@ async def get_task_comments(task_id: str, limit: int = 50, ctx: Context = None) 
 @mcp.tool()
 async def add_task_comment(task_id: str, comment: str, ctx: Context = None) -> dict:
     """Add a comment to a specific task.
-    
+
     🚨 CRITICAL: comment parameter MUST be in HTML format!
     - Use <br> for line breaks (NOT \\n)
     - Use <b>text</b> for bold, <i>text</i> for italic
@@ -444,6 +832,58 @@ async def add_task_comment(task_id: str, comment: str, ctx: Context = None) -> d
     - Plain text will display incorrectly in YouGile interface!
     """
     return await add_task_comment_tool(task_id, comment, ctx)
+
+
+# File and Webhook Tools
+@mcp.tool()
+async def upload_file(
+    filename: str,
+    content_base64: str,
+    content_type: str = "application/octet-stream",
+    ctx: Context = None,
+) -> dict:
+    """Upload base64-encoded file content to YouGile."""
+    return await upload_file_tool(filename, content_base64, content_type, ctx)
+
+
+@mcp.tool()
+async def list_webhooks(
+    include_deleted: bool = False,
+    ctx: Context = None,
+) -> list:
+    """List webhook subscriptions."""
+    return await list_webhooks_tool(include_deleted, ctx)
+
+
+@mcp.tool()
+async def create_webhook(
+    url: str,
+    event: str,
+    ctx: Context = None,
+) -> dict:
+    """Create a webhook subscription."""
+    return await create_webhook_tool(url, event, ctx)
+
+
+@mcp.tool()
+async def update_webhook(
+    webhook_id: str,
+    url: str = None,
+    event: str = None,
+    disabled: bool = None,
+    deleted: bool = None,
+    ctx: Context = None,
+) -> dict:
+    """Update, disable, or soft-delete a webhook subscription."""
+    return await update_webhook_tool(
+        webhook_id,
+        url,
+        event,
+        disabled,
+        deleted,
+        ctx,
+    )
+
 
 # Register MCP Resources
 @mcp.resource("yougile://api/overview")
@@ -531,7 +971,7 @@ def html_formatting_guide():
     """Essential guide for HTML formatting in YouGile tasks and comments - CRITICAL for proper display."""
     return html_formatting_guide_prompt()
 
-@mcp.prompt(title="API Usage Guide") 
+@mcp.prompt(title="API Usage Guide")
 def api_usage_guide():
     """Quick reference for using YouGile MCP tools with correct parameters and formats."""
     return api_usage_guide_prompt()
@@ -539,121 +979,57 @@ def api_usage_guide():
 
 async def initialize_auth():
     """Initialize authentication automatically from environment variables."""
-    if not all([settings.yougile_email, settings.yougile_password, settings.yougile_company_id]):
+    if not settings.company_id:
         return False
-    
+
     try:
-        # First try API key from environment (MCP config)
-        api_key_to_test = settings.yougile_api_key
-        
-        # If no API key in environment, try loading from credentials file
-        if not api_key_to_test:
-            api_key_to_test = load_api_key_from_credentials()
-        
-        # Test existing API key if we have one
-        if api_key_to_test:
-            try:
-                # Test existing key
-                auth.auth_manager.set_credentials(api_key_to_test, settings.yougile_company_id)
-                async with YouGileClient(auth.auth_manager) as client:
-                    # Test key with a simple API call (get users)
-                    await client.get("/users")
-                
-                return True
-                
-            except Exception:
-                pass
-        
-        # Create new API key
+        if settings.api_key:
+            auth.auth_manager.set_credentials(settings.api_key, settings.company_id)
+            return True
+
+        if not all([settings.email, settings.password]):
+            return False
+
         temp_auth = auth.auth_manager.__class__()
         async with YouGileClient(temp_auth) as client:
-            api_key = await auth_api.create_api_key(
-                client, 
-                settings.yougile_email, 
-                settings.yougile_password, 
-                settings.yougile_company_id
+            existing_keys = await auth_api.get_api_keys(
+                client,
+                settings.email,
+                settings.password,
+                settings.company_id,
             )
-            
-            # Save to global auth manager
-            auth.auth_manager.set_credentials(api_key, settings.yougile_company_id)
-            
-            # Save API key to credentials file for future use
-            await save_api_key_to_credentials(api_key)
-            
+            api_key = next(
+                (
+                    item.get("key")
+                    for item in existing_keys
+                    if (
+                        isinstance(item, dict)
+                        and item.get("key")
+                        and not item.get("deleted", False)
+                    )
+                ),
+                None,
+            )
+            if not api_key:
+                api_key = await auth_api.create_api_key(
+                    client,
+                    settings.email,
+                    settings.password,
+                    settings.company_id,
+                )
+            auth.auth_manager.set_credentials(api_key, settings.company_id)
+
         return True
-        
     except Exception:
         return False
-
-async def save_api_key_to_credentials(api_key: str):
-    """Save API key to credentials file for future reuse."""
-    import json
-    import os
-    import tempfile
-    from pathlib import Path
-    
-    # Save to temp directory to avoid read-only filesystem issues
-    temp_dir = Path(tempfile.gettempdir())
-    credentials_file = temp_dir / "yougile_credentials.json"
-    
-    try:
-        # Load existing credentials or create new
-        credentials = {}
-        if credentials_file.exists():
-            with open(credentials_file, 'r') as f:
-                credentials = json.load(f)
-        
-        # Update API key for current company  
-        import time
-        credentials[settings.yougile_company_id] = {
-            "api_key": api_key,
-            "created_at": str(int(time.time()))
-        }
-        
-        # Save to credentials file
-        with open(credentials_file, 'w') as f:
-            json.dump(credentials, f, indent=2)
-        
-        # Set file permissions to be readable only by owner (Unix-like systems)
-        try:
-            os.chmod(credentials_file, 0o600)
-        except (OSError, AttributeError):
-            pass  # Windows or other systems that don't support chmod
-        
-    except Exception:
-        pass
-
-
-def load_api_key_from_credentials() -> str:
-    """Load API key from credentials file."""
-    import json
-    import tempfile
-    from pathlib import Path
-    
-    # Load from temp directory
-    temp_dir = Path(tempfile.gettempdir())
-    credentials_file = temp_dir / "yougile_credentials.json"
-    
-    if not credentials_file.exists():
-        return None
-    
-    try:
-        with open(credentials_file, 'r') as f:
-            credentials = json.load(f)
-        
-        company_data = credentials.get(settings.yougile_company_id, {})
-        api_key = company_data.get("api_key")
-        return api_key
-        
-    except Exception:
-        return None
 
 def main():
     """Main entry point for the server."""
-    # Initialize authentication if credentials are provided
-    if settings.yougile_email and settings.yougile_password and settings.yougile_company_id:
+    has_login = all([settings.email, settings.password, settings.company_id])
+    has_key = all([settings.api_key, settings.company_id])
+    if has_login or has_key:
         asyncio.run(initialize_auth())
-    
+
     mcp.run()
 
 

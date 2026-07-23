@@ -15,7 +15,7 @@ auth_manager = AuthManager()
 
 __all__ = [
     "AuthManager",
-    "YouGileClient", 
+    "YouGileClient",
     "YouGileError",
     "AuthenticationError",
     "RateLimitError",

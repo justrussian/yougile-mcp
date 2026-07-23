@@ -11,30 +11,30 @@ from pydantic_settings import BaseSettings
 
 class Settings(BaseSettings):
     """YouGile MCP server configuration."""
-    
+
     # YouGile API settings
-    yougile_base_url: str = "https://yougile.com"
-    yougile_email: Optional[str] = None
-    yougile_password: Optional[str] = None
-    yougile_company_id: Optional[str] = None
-    yougile_api_key: Optional[str] = None
-    
+    base_url: str = "https://yougile.com"
+    email: Optional[str] = None
+    password: Optional[str] = None
+    company_id: Optional[str] = None
+    api_key: Optional[str] = None
+
     # HTTP client settings
-    yougile_timeout: int = 30
-    yougile_max_retries: int = 3
-    yougile_rate_limit_per_minute: int = 50
-    
+    timeout: int = 30
+    max_retries: int = 3
+    rate_limit_per_minute: int = 50
+
     # MCP server settings
     server_name: str = "YouGile MCP Server"
     server_version: str = "1.0.0"
-    
+
     # User-configurable context instructions (set via MCP client config)
     user_context: Optional[str] = None
-    
+
     # Development settings
     debug: bool = False
     log_level: str = "INFO"
-    
+
     class Config:
         env_prefix = "YOUGILE_"
         env_file = ".env"

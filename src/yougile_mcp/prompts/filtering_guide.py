@@ -10,7 +10,7 @@ from mcp.server.fastmcp.prompts import base
 def filtering_best_practices_prompt() -> str:
     """
     Guide for using filtering parameters effectively in YouGile MCP tools.
-    
+
     Returns:
         Comprehensive guide for filtering usage
     """
@@ -47,7 +47,7 @@ list_boards(project_id="proj-mobile", title="dev")
 **Parameters:**
 - `column_id`: Get tasks from specific column/status
 - `assigned_to`: Get tasks assigned to specific user
-- `title`: Search tasks by title (partial match)  
+- `title`: Search tasks by title (partial match)
 - `limit`: Maximum tasks to return (default: 50)
 - `offset`: Skip first N tasks for pagination
 - `include_deleted`: Include deleted tasks (default: false)
@@ -105,7 +105,7 @@ list_tasks(limit=20)
 list_tasks(limit=1000)
 ```
 
-### 3. Combine Filters Effectively  
+### 3. Combine Filters Effectively
 ```
 # ✅ Good: Multiple relevant filters
 list_tasks(assigned_to="user-123", column_id="col-review")
@@ -143,7 +143,7 @@ for board in boards:
     done = list_tasks(column_id=f"col-{board.id}-done")
 ```
 
-### Team Workload Analysis  
+### Team Workload Analysis
 ```python
 # Check workload per team member
 team_members = ["user-alice", "user-bob", "user-charlie"]
@@ -178,7 +178,7 @@ user_tasks = list_tasks(assigned_to="problematic-user-id")
 ## Performance Tips
 
 1. **Always use reasonable limits** - Start with 20-50 items
-2. **Filter by project first** - Reduces search scope significantly  
+2. **Filter by project first** - Reduces search scope significantly
 3. **Use title search for discovery** - More efficient than browsing all items
 4. **Paginate large result sets** - Prevents timeouts and memory issues
 5. **Combine filters intelligently** - More specific = faster results
@@ -196,7 +196,7 @@ Remember: Effective filtering makes YouGile MCP tools much more practical and re
 def task_management_filtering_prompt() -> List[base.Message]:
     """
     Interactive guide for using task filtering in real scenarios.
-    
+
     Returns:
         Conversation flow teaching task filtering
     """
@@ -247,7 +247,7 @@ list_tasks(assigned_to="your-user-id", column_id="col-in-progress")
 
 2. **Find the correct column ID:**
    ```
-   list_boards()                      # Get available boards  
+   list_boards()                      # Get available boards
    list_columns(board_id="board-id")  # Get columns for specific board
    # Look for column with name like "In Progress", "Doing", "Active"
    ```
@@ -299,7 +299,7 @@ users = list_users()
 
 # 2. Find your main project
 projects = list_projects()
-# Pick relevant project, copy project ID  
+# Pick relevant project, copy project ID
 
 # 3. Get project boards
 boards = list_boards(project_id="copied-project-id")
@@ -320,7 +320,7 @@ Ready to start? Run `list_users()` first and tell me what you find!""")
 def board_organization_prompt() -> List[base.Message]:
     """
     Guide for organizing and finding boards efficiently.
-    
+
     Returns:
         Conversation flow for board management
     """
@@ -337,7 +337,7 @@ This is the most effective way to reduce clutter - see only boards from one proj
 **2. Search by Naming Patterns**
 ```
 list_boards(title="sprint")     # All sprint boards
-list_boards(title="dev")        # Development boards  
+list_boards(title="dev")        # Development boards
 list_boards(title="qa")         # QA/Testing boards
 list_boards(title="2024")       # Year-specific boards
 ```
@@ -358,7 +358,7 @@ list_boards(project_id="proj-mobile", title="dev")  # Dev boards in mobile proje
 
 **Naming Conventions:**
 - Use prefixes: "SPRINT-2024-Q1", "DEV-Frontend", "QA-Integration"
-- Include dates: "Sprint-Dec-2024", "Release-v2.1"  
+- Include dates: "Sprint-Dec-2024", "Release-v2.1"
 - Use project codes: "WEB-Sprint-01", "MOB-Testing"
 
 **Project Structure:**
@@ -373,7 +373,7 @@ What's your current board naming pattern? I can suggest specific filtering strat
 **Find Boards by Project Code:**
 ```
 list_boards(title="WEB")     # All web-related boards
-list_boards(title="MOB")     # All mobile boards  
+list_boards(title="MOB")     # All mobile boards
 list_boards(title="API")     # All API boards
 ```
 
@@ -407,7 +407,7 @@ current_sprint_15 = list_boards(title="Sprint-15")
 ```python
 # Check each project's boards
 web_boards = list_boards(title="WEB")
-mobile_boards = list_boards(title="MOB") 
+mobile_boards = list_boards(title="MOB")
 api_boards = list_boards(title="API")
 ```
 

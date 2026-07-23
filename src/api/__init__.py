@@ -19,13 +19,13 @@ from . import (
 
 __all__ = [
     "auth",
-    "company", 
+    "company",
     "departments",
     "users",
     "projects",
     "project_roles",
     "boards",
-    "columns", 
+    "columns",
     "tasks",
     "stickers",
     "chats",

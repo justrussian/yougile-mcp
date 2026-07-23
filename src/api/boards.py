@@ -19,13 +19,13 @@ async def get_boards(
         "offset": offset,
         "includeDeleted": include_deleted
     }
-    
+
     if project_id:
         params["projectId"] = validate_uuid(project_id, "project_id")
-    
+
     if title:
         params["title"] = title
-    
+
     response = await client.get("/boards", params=params)
     return response.get("content", [])
 
