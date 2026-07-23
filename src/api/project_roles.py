@@ -1,13 +1,26 @@
 """YouGile Project Roles API client (5 endpoints)."""
 
-from typing import Dict, Any, List
+from typing import Dict, Any, List, Optional
 from ..core.client import YouGileClient
 from ..utils.validation import validate_uuid
 
 
-async def get_project_roles(client: YouGileClient, project_id: str) -> List[Dict[str, Any]]:
+async def get_project_roles(
+    client: YouGileClient,
+    project_id: str,
+    limit: int = 50,
+    offset: int = 0,
+    name: Optional[str] = None,
+) -> List[Dict[str, Any]]:
     """Get project roles."""
-    return await client.get(f"/projects/{validate_uuid(project_id, 'project_id')}/roles")
+    params: Dict[str, Any] = {"limit": limit, "offset": offset}
+    if name:
+        params["name"] = name
+    response = await client.get(
+        f"/projects/{validate_uuid(project_id, 'project_id')}/roles",
+        params=params,
+    )
+    return response.get("content", [])
 
 
 async def create_project_role(client: YouGileClient, project_id: str, role_data: Dict[str, Any]) -> Dict[str, Any]:

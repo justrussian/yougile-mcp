@@ -11,7 +11,7 @@ from pathlib import Path
 def get_api_overview() -> str:
     """
     Get YouGile API overview documentation.
-    
+
     Returns comprehensive overview of YouGile REST API v2.0.
     """
     return """
@@ -26,7 +26,7 @@ YouGile provides a comprehensive REST API for project management and team collab
 
 ## Core Entities
 - **Companies**: Organizations and settings
-- **Users**: Team members and roles  
+- **Users**: Team members and roles
 - **Projects**: Project containers
 - **Boards**: Kanban boards within projects
 - **Tasks**: Work items with assignments and deadlines
@@ -54,10 +54,10 @@ YouGile provides a comprehensive REST API for project management and team collab
 def get_project_info(project_id: str) -> str:
     """
     Get project information resource.
-    
+
     Args:
         project_id: Project identifier
-        
+
     Returns:
         Project documentation and schema information
     """
@@ -101,10 +101,10 @@ curl -H "Authorization: Bearer YOUR_API_KEY" \\
 def get_task_info(task_id: str) -> str:
     """
     Get task information resource.
-    
+
     Args:
         task_id: Task identifier
-        
+
     Returns:
         Task documentation and schema information
     """
@@ -173,7 +173,7 @@ curl -X PUT \\
 def get_api_endpoints() -> str:
     """
     Get complete list of API endpoints.
-    
+
     Returns:
         Comprehensive list of all 65 YouGile API endpoints organized by category
     """
@@ -182,7 +182,7 @@ def get_api_endpoints() -> str:
 
 ## Authorization (4 endpoints)
 - POST /api-v2/auth/companies - Get list of companies
-- POST /api-v2/auth/keys/get - Get list of API keys  
+- POST /api-v2/auth/keys/get - Get list of API keys
 - POST /api-v2/auth/keys - Create API key
 - DELETE /api-v2/auth/keys/{key} - Delete API key
 

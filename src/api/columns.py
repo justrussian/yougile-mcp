@@ -11,11 +11,11 @@ async def get_columns(
 ) -> List[Dict[str, Any]]:
     """Get list of columns with optional filtering by board."""
     params = {}
-    
+
     if board_id:
         from ..utils.validation import validate_uuid
         params["boardId"] = validate_uuid(board_id, "board_id")
-    
+
     response = await client.get("/columns", params=params)
     return response.get("content", [])
 

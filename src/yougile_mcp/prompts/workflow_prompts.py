@@ -22,7 +22,7 @@ First, I'll use create_project() to set up the basic project structure. Do you h
         base.AssistantMessage("""Perfect! I'll help you:
 
 1. Create the project with create_project() - returns only project ID
-2. Add team members using the users parameter  
+2. Add team members using the users parameter
 3. Set up boards with create_board() - returns only board ID
 4. Create initial columns with create_column() (requires title, board_id, optional color 1-16)
 5. Configure project roles if needed
@@ -43,7 +43,7 @@ Please guide me through:
 2. Use list_columns() to find the right column for this task
 3. Use create_task() with proper details including:
    - Descriptive title and acceptance criteria in task description (MANDATORY HTML format: use <br> for line breaks, NOT \\n)
-   - Assign to appropriate team members (use list_users() to find user IDs)  
+   - Assign to appropriate team members (use list_users() to find user IDs)
    - Set deadline if needed using the deadline parameter
    - Add time tracking estimates if applicable
    - Include any custom stickers for priority/category
@@ -92,7 +92,7 @@ Please gather this information for each team member:
 
 For each user ID {user_list}:
 1. Use get_tasks_by_date(assigned_to="user-id", completed_only=True) - what they completed yesterday
-2. Use get_tasks_by_date(assigned_to="user-id") - what they're working on today  
+2. Use get_tasks_by_date(assigned_to="user-id") - what they're working on today
 3. Use list_tasks(assigned_to="user-id", column_id="blocked-column-id") - any blockers
 
 Then create a summary showing:
@@ -118,13 +118,13 @@ Please analyze:
    - Use list_tasks() with column filters to check task distribution
    - Identify bottlenecks where tasks are piling up
 
-2. **Team Performance**: 
+2. **Team Performance**:
    - Use get_tasks_by_date() to check daily productivity for each team member
    - Compare assigned vs completed tasks to find workload imbalances
    - Check for overloaded or underutilized team members
 
 3. **Timeline Health**:
-   - Use list_tasks() to find tasks with deadlines 
+   - Use list_tasks() to find tasks with deadlines
    - Identify overdue tasks that need immediate attention
    - Check sprint/milestone progress using date filtering
 
@@ -148,7 +148,7 @@ Please analyze:
    - Use get_tasks_by_date(assigned_to="{user_id}", completed_only=True, target_date="{target_date or 'today'}")
    - Show what they accomplished and task complexity
 
-2. **Task Creation**: 
+2. **Task Creation**:
    - Use get_tasks_by_date(created_by="{user_id}", target_date="{target_date or 'today'}")
    - See what new work they initiated
 
@@ -343,7 +343,7 @@ def api_usage_guide_prompt() -> str:
     return """Here's a quick reference for using YouGile MCP tools correctly:
 
 **Project Creation:**
-- `create_project(title="My Project", users={"user-uuid": "admin"})` 
+- `create_project(title="My Project", users={"user-uuid": "admin"})`
 - Returns: `{"id": "project-uuid"}` only
 - Use `get_project(project_id="project-uuid")` to get full details after creation
 
@@ -352,7 +352,7 @@ def api_usage_guide_prompt() -> str:
 - Returns: `{"id": "board-uuid"}` only
 - Use `get_board(board_id="board-uuid")` to get full details after creation
 
-**Column Creation:** 
+**Column Creation:**
 - `create_column(title="To Do", board_id="board-uuid")` - basic column
 - `create_column(title="In Progress", board_id="board-uuid", color=5)` - with color (1-16)
 - Returns: `{"id": "column-uuid"}` only
@@ -378,7 +378,7 @@ def api_usage_guide_prompt() -> str:
 **Workflow Example:**
 ```
 1. project = create_project(title="Website", users={"user-id": "admin"})
-2. board = create_board(title="Development", project_id=project.id) 
+2. board = create_board(title="Development", project_id=project.id)
 3. col1 = create_column(title="Backlog", board_id=board.id, color=1)
 4. col2 = create_column(title="In Progress", board_id=board.id, color=5)
 5. col3 = create_column(title="Done", board_id=board.id, color=13)
@@ -394,7 +394,7 @@ def retrospective_analysis_prompt(sprint_end_date: str, team_user_ids: List[str]
 For team {team_user_ids}, please analyze:
 
 1. **Sprint Goal Achievement**:
-   - Use get_tasks_by_date(target_date="{sprint_end_date}", completed_only=True) 
+   - Use get_tasks_by_date(target_date="{sprint_end_date}", completed_only=True)
    - Compare planned vs completed tasks
    - Identify which features/goals were fully delivered
 

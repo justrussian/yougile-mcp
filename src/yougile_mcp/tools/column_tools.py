@@ -18,7 +18,7 @@ async def list_columns_tool(
     ctx: Context = None
 ) -> List[Dict[str, Any]]:
     """Get list of columns with optional filtering by board.
-    
+
     Args:
         board_id: Filter columns by specific board ID
     """
@@ -28,13 +28,13 @@ async def list_columns_tool(
             await ctx.info(f"Fetching columns from board: {board_id}")
         else:
             await ctx.info("Fetching all columns from YouGile...")
-        
+
         async with YouGileClient(auth.auth_manager) as client:
             result = await columns.get_columns(client, board_id=board_id)
-            
+
         await ctx.info(f"✅ Successfully retrieved {len(result)} columns")
         return result
-        
+
     except ValidationError as e:
         await ctx.error(f"Validation failed: {e.message}")
         raise
@@ -55,27 +55,27 @@ async def create_column_tool(
     """Create a new column in a board."""
     try:
         await ctx.info(f"Creating column: {title}")
-        
+
         # Validate inputs
         title = validate_non_empty_string(title, "title")
         board_id = validate_uuid(board_id, "board_id")
-        
+
         column_data = {
             "title": title,
             "boardId": board_id
         }
-        
+
         if color is not None:
             if not (1 <= color <= 16):
                 raise ValidationError("Color must be between 1 and 16")
             column_data["color"] = color
-        
+
         async with YouGileClient(auth.auth_manager) as client:
             result = await columns.create_column(client, column_data)
-            
+
         await ctx.info(f"✅ Successfully created column: {title}")
         return result
-        
+
     except ValidationError as e:
         await ctx.error(f"Validation failed: {e.message}")
         raise
@@ -91,15 +91,15 @@ async def get_column_tool(column_id: str, ctx: Context) -> Dict[str, Any]:
     """Get detailed information about a specific column."""
     try:
         await ctx.info(f"Fetching column details: {column_id}")
-        
+
         column_id = validate_uuid(column_id, "column_id")
-        
+
         async with YouGileClient(auth.auth_manager) as client:
             result = await columns.get_column(client, column_id)
-            
+
         await ctx.info(f"✅ Successfully retrieved column: {result.get('title', column_id)}")
         return result
-        
+
     except ValidationError as e:
         await ctx.error(f"Validation failed: {e.message}")
         raise
@@ -120,30 +120,30 @@ async def update_column_tool(
     """Update column information."""
     try:
         await ctx.info(f"Updating column: {column_id}")
-        
+
         column_id = validate_uuid(column_id, "column_id")
-        
+
         # Build update data with only provided fields
         column_data = {}
-        
+
         if title is not None:
             title = validate_non_empty_string(title, "title")
             column_data["title"] = title
-            
+
         if color is not None:
             if not (1 <= color <= 16):
                 raise ValidationError("Color must be between 1 and 16")
             column_data["color"] = color
-            
+
         if not column_data:
             raise ValidationError("At least one field must be provided for update")
-        
+
         async with YouGileClient(auth.auth_manager) as client:
             result = await columns.update_column(client, column_id, column_data)
-            
+
         await ctx.info(f"✅ Successfully updated column: {result.get('title', column_id)}")
         return result
-        
+
     except ValidationError as e:
         await ctx.error(f"Validation failed: {e.message}")
         raise

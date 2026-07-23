@@ -33,16 +33,16 @@ async def get_tasks(
         "offset": offset,
         "includeDeleted": include_deleted
     }
-    
+
     if column_id:
         params["columnId"] = validate_uuid(column_id, "column_id")
-    
+
     if assigned_to:
         params["assignedTo"] = assigned_to
-    
+
     if title:
         params["title"] = title
-    
+
     response = await client.get("/tasks", params=params)
     return response.get("content", [])
 
@@ -60,4 +60,3 @@ async def get_task_chat_subscribers(client: YouGileClient, task_id: str) -> List
 
 async def update_task_chat_subscribers(client: YouGileClient, task_id: str, subscribers: List[str]) -> Dict[str, Any]:
     return await client.put(f"/tasks/{validate_uuid(task_id, 'task_id')}/chat-subscribers", json={"subscribers": subscribers})
-

@@ -1,17 +1,12 @@
 {
   "mcpServers": {
     "yougile": {
-      "command": "python",
-      "args": ["/полный/путь/к/папке/yougile-mcp/run_server.py"],
-      "cwd": "/полный/путь/к/папке/yougile-mcp",
+      "command": "/absolute/path/yougile-mcp/.venv/bin/python",
+      "args": ["/absolute/path/yougile-mcp/run_server.py"],
+      "cwd": "/absolute/path/yougile-mcp",
       "env": {
-        "PATH": "/полный/путь/к/папке/yougile-mcp/venv/bin:$PATH",
-        "YOUGILE_BASE_URL": "https://yougile.com",
-        "YOUGILE_EMAIL": "ваш-email@yougile.com",
-        "YOUGILE_PASSWORD": "ваш-пароль",
-        "YOUGILE_COMPANY_ID": "ваш-company-id",
-        "YOUGILE_API_KEY": "ваш-api-ключ-будет-автогенерирован",
-        "YOUGILE_USER_CONTEXT": "Настройки для вашего рабочего процесса"
+        "YOUGILE_COMPANY_ID": "00000000-0000-0000-0000-000000000000",
+        "YOUGILE_API_KEY": "replace-with-your-api-key"
       }
     }
   }

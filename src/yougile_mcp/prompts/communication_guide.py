@@ -10,7 +10,7 @@ from mcp.server.fastmcp.prompts import base
 def task_communication_workflow_prompt() -> List[base.Message]:
     """
     Guide for effective task communication and collaboration.
-    
+
     Returns:
         Conversation flow for task communication best practices
     """
@@ -46,7 +46,7 @@ add_task_comment(task_id="task-123", comment="✅ Complete! Deployed to staging.
 ```python
 # Add team members who need to follow task progress
 update_task_chat_subscribers(
-    task_id="task-123", 
+    task_id="task-123",
     subscribers=["developer-1", "qa-lead", "product-manager"]
 )
 
@@ -58,7 +58,7 @@ subscribers = get_task_chat_subscribers(task_id="task-123")
 ```python
 # Request input from specific team members
 add_task_comment(
-    task_id="task-123", 
+    task_id="task-123",
     comment="@sarah-designer: Can you review the mobile layout? @mike-backend: API ready for integration"
 )
 
@@ -101,13 +101,13 @@ add_task_comment(
 )
 ```
 
-### 2. **Progress Checkpoints** 
+### 2. **Progress Checkpoints**
 Update at 25%, 50%, 75% completion:
 ```python
 # 25% - Foundation laid
 add_task_comment(task_id="task-123", comment="25% ✅ Database schema and models complete")
 
-# 50% - Major milestone  
+# 50% - Major milestone
 add_task_comment(task_id="task-123", comment="50% ✅ API endpoints working. Starting frontend integration")
 
 # 75% - Near completion
@@ -134,8 +134,8 @@ add_task_comment(
 
 # Ready for testing
 add_task_comment(
-    task_id="task-123", 
-    comment="🧪 Ready for QA @qa-team. Test user: demo@test.com/password123. Focus on mobile responsive behavior"
+    task_id="task-123",
+    comment="🧪 Ready for QA @qa-team. Test user: <test-user>/<test-password>. Focus on mobile responsive behavior"
 )
 ```
 
@@ -178,7 +178,7 @@ Would you like to practice writing status updates for a specific task scenario?"
 def team_collaboration_prompt() -> str:
     """
     Guide for effective team collaboration using YouGile communication features.
-    
+
     Returns:
         Comprehensive team collaboration guide
     """
@@ -211,7 +211,7 @@ update_task_chat_subscribers(
 
 # Subscribe domain experts
 update_task_chat_subscribers(
-    task_id="payment-integration", 
+    task_id="payment-integration",
     subscribers=["payments-specialist", "security-expert"]
 )
 ```
@@ -224,10 +224,10 @@ Use structured communication for work transitions:
 add_task_comment(
     task_id="feature-x",
     comment='''🔄 HANDOFF TO QA @qa-team
-    
+
 **What's Ready:** User registration with email verification
 **Test Environment:** staging.app.com
-**Test Accounts:** test1@demo.com / test2@demo.com  
+**Test Accounts:** test1@demo.com / test2@demo.com
 **Focus Areas:** Email delivery, validation errors, mobile UI
 **Known Issues:** Minor styling issue on iPhone SE (logged separately)
 **Timeline:** Please complete testing by Friday EOD for Monday release'''
@@ -243,7 +243,7 @@ Use task comments to prepare for standups:
 # What you did yesterday
 add_task_comment(task_id="task-1", comment="Yesterday: Completed user authentication API")
 
-# What you're doing today  
+# What you're doing today
 add_task_comment(task_id="task-2", comment="Today: Starting frontend integration")
 
 # Any blockers
@@ -262,7 +262,7 @@ add_task_comment(
 
 # Provide review feedback
 add_task_comment(
-    task_id="feature-123", 
+    task_id="feature-123",
     comment="Review complete ✅ LGTM! Minor suggestion: consider caching in user service. Ready to merge."
 )
 ```
@@ -312,9 +312,9 @@ add_task_comment(
     task_id="api-integration",
     comment='''📚 Documentation Updated:
     - API specs: https://docs.company.com/api/auth
-    - Setup guide: https://confluence.company.com/setup  
+    - Setup guide: https://confluence.company.com/setup
     - Test cases: https://testplan.company.com/auth
-    
+
 @team please review before implementation.'''
 )
 ```
@@ -329,7 +329,7 @@ add_task_comment(
     comment="Bug reproduced ✅ Root cause: null check missing in validateEmail() line 42. Fix incoming in 1 hour."
 )
 
-# ❌ Vague and unhelpful  
+# ❌ Vague and unhelpful
 add_task_comment(task_id="bug-fix", comment="looking at it")
 ```
 
@@ -353,7 +353,7 @@ Always acknowledge receipt and completion:
 # Acknowledge requests
 add_task_comment(task_id="task-123", comment="👍 Got it @product-manager. Will have mockups ready by Wednesday.")
 
-# Confirm completion  
+# Confirm completion
 add_task_comment(task_id="task-123", comment="✅ Done @qa-team. Deployed to staging and ready for your testing.")
 ```
 
@@ -375,7 +375,7 @@ create_task(
 
 # Create task for specific team member
 create_task(
-    title="Design login mockups", 
+    title="Design login mockups",
     column_id="col-design",
     assigned_users=["ui-designer-id"]  # Single assignee
 )
@@ -411,7 +411,7 @@ update_task(
 # ✅ Good: Single owner for accountability
 create_task(
     title="Fix critical payment bug",
-    column_id="col-urgent", 
+    column_id="col-urgent",
     assigned_users=["payments-expert-id"]
 )
 
@@ -439,7 +439,7 @@ update_task(task_id="task-123", assigned_users=["qa-lead-id"])
 # Research/Discovery tasks - Single expert
 update_task(task_id="research-task", assigned_users=["senior-architect"])
 
-# Implementation tasks - Pair or small team  
+# Implementation tasks - Pair or small team
 update_task(task_id="feature-task", assigned_users=["dev1", "dev2"])
 
 # Review tasks - Multiple reviewers
@@ -467,7 +467,7 @@ busy_users = list_tasks(assigned_to="user-id")  # Check how many tasks they have
 team_members = list_users()
 # Review team_members list for skills match
 
-# 2. Check their current workload  
+# 2. Check their current workload
 current_tasks = list_tasks(assigned_to="potential-assignee-id")
 print(f"Current workload: {len(current_tasks)} tasks")
 
@@ -483,7 +483,7 @@ Clear assignment reduces confusion and ensures accountability! 🎯"""
 def meeting_integration_prompt() -> List[base.Message]:
     """
     Guide for integrating YouGile task communication with team meetings.
-    
+
     Returns:
         Meeting integration workflow
     """
@@ -533,10 +533,10 @@ add_task_comment(
     task_id="architecture-decision",
     comment='''📋 Architecture Meeting Decisions (Nov 15):
     - Use PostgreSQL over MongoDB for user data
-    - Implement Redis for session caching  
+    - Implement Redis for session caching
     - Target: 10k concurrent users
     - @backend-team to create POC by Friday
-    
+
     Present: @tech-lead @senior-dev @product-manager'''
 )
 
@@ -569,14 +569,14 @@ add_task_comment(
     task_id="process-improvement",
     comment='''🔄 Retro Actions from Sprint 23:
     - Start code reviews earlier in development
-    - Add automated testing for API endpoints  
+    - Add automated testing for API endpoints
     - Schedule mid-sprint check-ins for complex tasks
     - @team-lead to implement by next sprint'''
 )
 
 # Planning meeting decisions
 add_task_comment(
-    task_id="next-sprint-features", 
+    task_id="next-sprint-features",
     comment='''📅 Sprint 24 Planning Decisions:
     - Priority: User authentication (5 points)
     - Secondary: Profile management (3 points)
@@ -599,10 +599,10 @@ add_task_comment(
 add_task_comment(
     task_id="performance-optimization",
     comment='''📚 Resources from our performance discussion:
-    - Profiling tool: https://tool.com  
+    - Profiling tool: https://tool.com
     - Best practices doc: https://docs.com/perf
     - Benchmark results: attached to this task
-    
+
     Let's implement these patterns in the current sprint.'''
 )
 ```

@@ -22,7 +22,7 @@ async def list_boards_tool(
     ctx: Context = None
 ) -> List[models.Board]:
     """Get list of boards with optional filtering.
-    
+
     Args:
         project_id: Filter boards by project ID
         title: Filter boards by title (partial match)
@@ -32,14 +32,14 @@ async def list_boards_tool(
     """
     try:
         await ctx.info(f"Fetching boards from YouGile (limit: {limit}, offset: {offset})...")
-        
+
         if project_id:
             project_id = validate_uuid(project_id, "project_id")
             await ctx.info(f"Filtering by project: {project_id}")
-        
+
         if title:
             await ctx.info(f"Filtering by title: {title}")
-        
+
         async with YouGileClient(auth.auth_manager) as client:
             result = await boards.get_boards(
                 client,
@@ -49,12 +49,12 @@ async def list_boards_tool(
                 offset=offset,
                 include_deleted=include_deleted
             )
-            
+
         board_list = [models.Board(**board) for board in result]
-        
+
         await ctx.info(f"Successfully retrieved {len(board_list)} boards")
         return board_list
-        
+
     except ValidationError as e:
         await ctx.error(f"Validation failed: {e.message}")
         raise
@@ -75,28 +75,28 @@ async def create_board_tool(
     """Create a new board in a project."""
     try:
         await ctx.info(f"Creating board: {title}")
-        
+
         # Validate inputs
         title = validate_non_empty_string(title, "title")
         project_id = validate_uuid(project_id, "project_id")
-        
+
         board_data = {
             "title": title,
             "projectId": project_id
         }
-        
+
         if workflow_id is not None:
             workflow_id = validate_uuid(workflow_id, "workflow_id")
             board_data["workflowId"] = workflow_id
-        
+
         async with YouGileClient(auth.auth_manager) as client:
             result = await boards.create_board(client, board_data)
-            
+
         created_entity = models.CreatedEntity(**result)
-        
+
         await ctx.info(f"✅ Successfully created board with ID: {created_entity.id}")
         return created_entity
-        
+
     except ValidationError as e:
         await ctx.error(f"Validation failed: {e.message}")
         raise
@@ -112,17 +112,17 @@ async def get_board_tool(board_id: str, ctx: Context) -> models.Board:
     """Get detailed information about a specific board."""
     try:
         await ctx.info(f"Fetching board details: {board_id}")
-        
+
         board_id = validate_uuid(board_id, "board_id")
-        
+
         async with YouGileClient(auth.auth_manager) as client:
             result = await boards.get_board(client, board_id)
-            
+
         board = models.Board(**result)
-        
+
         await ctx.info(f"Successfully retrieved board: {board.title}")
         return board
-        
+
     except ValidationError as e:
         await ctx.error(f"Validation failed: {e.message}")
         raise
@@ -143,35 +143,35 @@ async def update_board_tool(
     """Update board information."""
     try:
         await ctx.info(f"Updating board: {board_id}")
-        
+
         board_id = validate_uuid(board_id, "board_id")
-        
+
         # Build update data with only provided fields
         board_data = {}
-        
+
         if title is not None:
             title = validate_non_empty_string(title, "title")
             board_data["title"] = title
-            
+
         if workflow_id is not None:
             workflow_id = validate_uuid(workflow_id, "workflow_id")
             board_data["workflowId"] = workflow_id
-            
+
         if not board_data:
             raise ValidationError("At least one field must be provided for update")
-        
+
         async with YouGileClient(auth.auth_manager) as client:
             # Update board (returns minimal response with just ID)
             await boards.update_board(client, board_id, board_data)
-            
+
             # Fetch complete board data after update
             result = await boards.get_board(client, board_id)
-            
+
         board = models.Board(**result)
-        
+
         await ctx.info(f"Successfully updated board: {board.title}")
         return board
-        
+
     except ValidationError as e:
         await ctx.error(f"Validation failed: {e.message}")
         raise

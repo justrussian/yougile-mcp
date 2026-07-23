@@ -8,9 +8,25 @@ from ..core.client import YouGileClient
 from ..utils.validation import validate_uuid, validate_non_empty_string
 
 
-async def get_departments(client: YouGileClient) -> List[Dict[str, Any]]:
+async def get_departments(
+    client: YouGileClient,
+    limit: int = 50,
+    offset: int = 0,
+    title: Optional[str] = None,
+    parent_id: Optional[str] = None,
+    include_deleted: bool = False,
+) -> List[Dict[str, Any]]:
     """Get list of departments."""
-    response = await client.get("/departments")
+    params: Dict[str, Any] = {
+        "limit": limit,
+        "offset": offset,
+        "includeDeleted": include_deleted,
+    }
+    if title:
+        params["title"] = title
+    if parent_id:
+        params["parentId"] = parent_id
+    response = await client.get("/departments", params=params)
     return response.get("content", [])
 
 

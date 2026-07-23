@@ -13,7 +13,7 @@ class YouGileBaseModel(BaseModel):
     """Base model for all YouGile entities."""
     id: str = Field(description="Unique identifier")
     timestamp: Optional[datetime] = Field(None, description="Creation/modification timestamp")
-    deleted: bool = Field(False, description="Whether the entity is deleted")
+    deleted: Optional[bool] = Field(False, description="Whether the entity is deleted")
 
 
 class PaginatedResponse(BaseModel):
@@ -28,7 +28,7 @@ class PaginatedResponse(BaseModel):
 class Company(YouGileBaseModel):
     """Company entity model."""
     title: str = Field(description="Company name")
-    
+
     class Config:
         json_schema_extra = {
             "example": {
@@ -50,7 +50,7 @@ class User(YouGileBaseModel):
     is_admin: Optional[bool] = Field(None, alias="isAdmin", description="Admin privileges")
     status: Optional[str] = Field(None, description="Online/offline status")
     last_activity: Optional[int] = Field(None, alias="lastActivity", description="Last activity timestamp")
-    
+
     class Config:
         populate_by_name = True  # Allow both field name and alias
         json_schema_extra = {
@@ -72,7 +72,7 @@ class Project(YouGileBaseModel):
     title: str = Field(description="Project name")
     description: Optional[str] = Field(None, description="Project description")
     users: Optional[Dict[str, str]] = Field(None, description="Project users and their roles")
-    
+
     class Config:
         json_schema_extra = {
             "example": {
@@ -89,24 +89,24 @@ class Department(YouGileBaseModel):
     """Department entity model."""
     title: str = Field(description="Department name")
     parent_id: Optional[str] = Field(None, description="Parent department ID")
-    
+
     class Config:
         json_schema_extra = {
             "example": {
                 "id": "dept-123",
-                "title": "Отдел разработки", 
+                "title": "Отдел разработки",
                 "parent_id": "dept-parent-456"
             }
         }
 
 
-# Board models  
+# Board models
 class Board(YouGileBaseModel):
     """Board entity model."""
     title: str = Field(description="Board name")
     project_id: str = Field(alias="projectId", description="Parent project ID")
     stickers: Optional[Dict[str, Any]] = Field(None, description="Board sticker configuration")
-    
+
     class Config:
         populate_by_name = True  # Allow both field name and alias
         json_schema_extra = {
@@ -129,7 +129,7 @@ class Column(YouGileBaseModel):
     title: str = Field(description="Column name")
     color: Optional[str] = Field(None, description="Column color")
     board_id: str = Field(description="Parent board ID")
-    
+
     class Config:
         json_schema_extra = {
             "example": {
@@ -146,9 +146,9 @@ class TaskDeadline(BaseModel):
     """Task deadline information."""
     deadline: Optional[int] = Field(None, description="Deadline timestamp")
     start_date: Optional[int] = Field(None, alias="startDate", description="Start date timestamp")
-    with_time: bool = Field(False, alias="withTime", description="Whether time is included")
-    deleted: bool = Field(False, description="Whether deadline is deleted")
-    
+    with_time: Optional[bool] = Field(False, alias="withTime", description="Whether time is included")
+    deleted: Optional[bool] = Field(False, description="Whether deadline is deleted")
+
     class Config:
         populate_by_name = True
 
@@ -157,14 +157,14 @@ class TaskTimeTracking(BaseModel):
     """Task time tracking information."""
     plan: Optional[int] = Field(None, description="Planned time in hours")
     work: Optional[int] = Field(None, description="Actual work time in hours")
-    deleted: bool = Field(False, description="Whether time tracking is deleted")
+    deleted: Optional[bool] = Field(False, description="Whether time tracking is deleted")
 
 
 class TaskStopwatch(BaseModel):
     """Task stopwatch information."""
-    running: bool = Field(False, description="Whether stopwatch is running")
+    running: Optional[bool] = Field(False, description="Whether stopwatch is running")
     seconds: Optional[int] = Field(None, description="Elapsed seconds")
-    deleted: bool = Field(False, description="Whether stopwatch is deleted")
+    deleted: Optional[bool] = Field(False, description="Whether stopwatch is deleted")
 
 
 class TaskChecklist(BaseModel):
@@ -192,7 +192,7 @@ class Task(YouGileBaseModel):
     stickers: Optional[Dict[str, str]] = Field(None, description="Custom stickers (sticker_id -> state_id)")
     completed: Optional[bool] = Field(None, description="Whether task is completed")
     archived: Optional[bool] = Field(None, description="Whether task is archived")
-    
+
     class Config:
         populate_by_name = True  # Allow both field name and alias
         json_schema_extra = {
@@ -213,8 +213,8 @@ class StringSticker(YouGileBaseModel):
     """String sticker (custom field) model."""
     title: str = Field(description="Sticker name")
     type: str = Field(description="Sticker type")
-    
-    
+
+
 class SprintSticker(YouGileBaseModel):
     """Sprint sticker model."""
     title: str = Field(description="Sprint sticker name")
@@ -256,7 +256,7 @@ class Webhook(YouGileBaseModel):
 class CreatedEntity(BaseModel):
     """Response model for entity creation matching WithIdDto schema."""
     id: str = Field(description="ID of created entity")
-    
+
     class Config:
         json_schema_extra = {
             "example": {

@@ -10,9 +10,16 @@ async def create_webhook(client: YouGileClient, webhook_data: Dict[str, Any]) ->
     return await client.post("/webhooks", json=webhook_data)
 
 
-async def get_webhooks(client: YouGileClient) -> List[Dict[str, Any]]:
+async def get_webhooks(
+    client: YouGileClient,
+    include_deleted: bool = False,
+) -> List[Dict[str, Any]]:
     """Get list of webhook subscriptions."""
-    return await client.get("/webhooks")
+    response = await client.get(
+        "/webhooks",
+        params={"includeDeleted": include_deleted},
+    )
+    return response.get("content", response if isinstance(response, list) else [])
 
 
 async def update_webhook(client: YouGileClient, webhook_id: str, webhook_data: Dict[str, Any]) -> Dict[str, Any]:

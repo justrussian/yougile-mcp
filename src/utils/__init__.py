@@ -5,7 +5,7 @@ from .formatting import format_task_response, format_project_response, format_er
 
 __all__ = [
     "validate_uuid",
-    "validate_email", 
+    "validate_email",
     "validate_required_fields",
     "format_task_response",
     "format_project_response",
