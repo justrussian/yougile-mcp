@@ -35,35 +35,39 @@ async def list_users_tool(ctx: Context) -> List[models.User]:
 
 
 async def invite_user_tool(
-    email: str, 
-    first_name: str, 
-    last_name: str,
-    role: str = "user",
+    email: str,
+    first_name: str = None,
+    last_name: str = None,
+    role: str = None,
     departments: List[str] = None,
     ctx: Context = None
 ) -> models.User:
-    """Invite a new user to the company."""
+    """Invite a new user to the company.
+
+    ВАЖНО: YouGile принимает на POST /users ТОЛЬКО поле email. Любое другое
+    поле в теле запроса — realName, firstName, lastName, role, departments —
+    приводит к ответу `"property X should not exist"`, и запрос отвергается
+    ЦЕЛИКОМ. Наружу это выглядит как безмолвный Bad Request.
+
+    Поэтому имя, роль и подразделения здесь задать нельзя: их вписывают в
+    веб-интерфейсе после того, как приглашённый примет приглашение.
+    Параметры оставлены ради совместимости вызовов и игнорируются.
+    """
     try:
         await ctx.info(f"Inviting user: {email}")
-        
-        # Validate inputs
+
         email = validate_email(email)
-        first_name = validate_non_empty_string(first_name, "first_name")
-        last_name = validate_non_empty_string(last_name, "last_name")
-        role = validate_non_empty_string(role, "role")
-        
-        if departments:
-            departments = [validate_uuid(dept_id, "department_id") for dept_id in departments]
-        
-        user_data = {
-            "email": email,
-            "realName": f"{first_name} {last_name}",
-            "firstName": first_name,
-            "lastName": last_name,
-            "role": role,
-            "departments": departments or []
-        }
-        
+
+        ignored = [n for n, v in (("first_name", first_name), ("last_name", last_name),
+                                  ("role", role), ("departments", departments)) if v]
+        if ignored:
+            await ctx.info(
+                "YouGile принимает при приглашении только email; "
+                f"игнорирую {', '.join(ignored)} — задать их можно в веб-интерфейсе"
+            )
+
+        user_data = {"email": email}
+
         async with YouGileClient(auth.auth_manager) as client:
             result = await users.invite_user(client, user_data)
             
@@ -111,48 +115,46 @@ async def get_user_tool(user_id: str, ctx: Context) -> models.User:
 
 async def update_user_tool(
     user_id: str,
+    is_admin: bool = None,
     first_name: str = None,
     last_name: str = None,
     role: str = None,
     departments: List[str] = None,
     ctx: Context = None
 ) -> models.User:
-    """Update user information."""
+    """Update user information.
+
+    ВАЖНО: YouGile на PUT /users/{id} принимает ТОЛЬКО поле isAdmin. Проверено
+    прямыми запросами 02.08.2026: realName, firstName, lastName, role и
+    departments дают 400 `"property X should not exist"` и отвергают запрос
+    целиком. До этой правки инструмент слал только их, поэтому ЛЮБОЙ его вызов
+    заканчивался безмолвным Bad Request.
+
+    Имя, роль и подразделения задаются в веб-интерфейсе. Соответствующие
+    параметры оставлены ради совместимости вызовов и игнорируются.
+    """
     try:
         await ctx.info(f"Updating user: {user_id}")
-        
+
         user_id = validate_uuid(user_id, "user_id")
-        
-        # Build update data with only provided fields
+
         user_data = {}
-        
-        if first_name is not None:
-            first_name = validate_non_empty_string(first_name, "first_name")
-            user_data["firstName"] = first_name
-            
-        if last_name is not None:
-            last_name = validate_non_empty_string(last_name, "last_name")
-            user_data["lastName"] = last_name
-            
-        if first_name or last_name:
-            # Update realName if either name component changed
-            real_name_parts = []
-            if first_name:
-                real_name_parts.append(first_name)
-            if last_name:
-                real_name_parts.append(last_name)
-            user_data["realName"] = " ".join(real_name_parts)
-            
-        if role is not None:
-            role = validate_non_empty_string(role, "role")
-            user_data["role"] = role
-            
-        if departments is not None:
-            departments = [validate_uuid(dept_id, "department_id") for dept_id in departments]
-            user_data["departments"] = departments
-            
+        if is_admin is not None:
+            user_data["isAdmin"] = bool(is_admin)
+
+        ignored = [n for n, v in (("first_name", first_name), ("last_name", last_name),
+                                  ("role", role), ("departments", departments)) if v]
+        if ignored:
+            await ctx.info(
+                "YouGile при обновлении пользователя принимает только isAdmin; "
+                f"игнорирую {', '.join(ignored)} — задавать в веб-интерфейсе"
+            )
+
         if not user_data:
-            raise ValidationError("At least one field must be provided for update")
+            raise ValidationError(
+                "Через API можно изменить только is_admin. Имя, роль и подразделения "
+                "задаются в веб-интерфейсе YouGile."
+            )
         
         async with YouGileClient(auth.auth_manager) as client:
             # Update user (returns minimal response with just ID)

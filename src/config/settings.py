@@ -36,9 +36,11 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
     
     class Config:
-        env_prefix = "YOUGILE_"
+        # NB: fields are already named `yougile_*`, so no env_prefix here —
+        # otherwise pydantic would look up doubled names like YOUGILE_YOUGILE_EMAIL.
         env_file = ".env"
         case_sensitive = False
+        extra = "ignore"
 
 
 # Find .env file relative to this settings.py file
