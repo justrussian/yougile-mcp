@@ -146,9 +146,15 @@ async def list_users(ctx: Context) -> list:
     return await list_users_tool(ctx)
 
 @mcp.tool()
-async def invite_user(email: str, first_name: str, last_name: str, role: str = "user", departments: list = None, ctx: Context = None) -> dict:
-    """Invite a new user to the company."""
-    return await invite_user_tool(email, first_name, last_name, role, departments or [], ctx)
+async def invite_user(email: str, first_name: str = None, last_name: str = None, role: str = None, departments: list = None, ctx: Context = None) -> dict:
+    """Invite a new user to the company.
+
+    Требуется только email — YouGile при создании пользователя другие поля не
+    принимает и отвергает весь запрос, если они есть. Имя, роль и подразделения
+    задаются в веб-интерфейсе после принятия приглашения; переданные здесь
+    игнорируются.
+    """
+    return await invite_user_tool(email, first_name, last_name, role, departments, ctx)
 
 @mcp.tool()
 async def get_user(user_id: str, ctx: Context) -> dict:
@@ -156,9 +162,14 @@ async def get_user(user_id: str, ctx: Context) -> dict:
     return await get_user_tool(user_id, ctx)
 
 @mcp.tool()
-async def update_user(user_id: str, first_name: str = None, last_name: str = None, role: str = None, departments: list = None, ctx: Context = None) -> dict:
-    """Update user information."""
-    return await update_user_tool(user_id, first_name, last_name, role, departments, ctx)
+async def update_user(user_id: str, is_admin: bool = None, first_name: str = None, last_name: str = None, role: str = None, departments: list = None, ctx: Context = None) -> dict:
+    """Update user information.
+
+    Через API изменяется только is_admin — YouGile другие поля пользователя не
+    принимает и отвергает весь запрос, если они есть. Имя, роль и подразделения
+    задаются в веб-интерфейсе; переданные здесь игнорируются.
+    """
+    return await update_user_tool(user_id, is_admin, first_name, last_name, role, departments, ctx)
 
 @mcp.tool()
 async def remove_user(user_id: str, ctx: Context) -> dict:
